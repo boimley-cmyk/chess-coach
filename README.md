@@ -1,6 +1,6 @@
 # Chess Coach
 
-Six sections behind the menu button in the top left: **Play**, **Openings**, **Puzzles**, **Review**, **Squares** and **Progress**. The board stays on the left and the coach on the right; on a phone the board sits on top and the coach scrolls under it. Keys: arrows step through moves, H hint, T threats, U undo, F flip, 1–6 switch section.
+Six sections behind the menu button in the top left: **Play**, **Openings**, **Puzzles**, **Review**, **Squares** and **Progress**. Boards come in real materials (walnut, marble, glass, steel, club mat, neon) and plain colours, and each material has its own sound. **Settings → Sounds** can also use any sound with any board, including three arcade packs (8-bit, Laser, Bubble) with matching effects. All sounds are calculated in `sounds.js`; the board pictures are in `boards/`. The board stays on the left and the coach on the right; on a phone the board sits on top and the coach scrolls under it. Keys: arrows step through moves, H hint, T threats, U undo, F flip, 1–6 switch section.
 
 ## Live coach
 

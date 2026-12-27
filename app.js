@@ -264,7 +264,7 @@ async function puzzleTry(from,to){
   const right=base===expected.slice(0,4)||puzzle.accept?.some(u=>u.slice(0,4)===base)&&puzzleStep===0||facts.mate;
   if(!right){if(!puzzleMissed){puzzleMissed=true;puzzleResult(false);}puzzleSay('Not that one',sanOf(puzzleState,m,promotion)+' is legal, but there is something stronger. '+(puzzle.theme.startsWith('mate')?'Look at every check first.':'Look at checks, then captures.'));renderPuzzle();return;}
   const run=puzzleRun,before=puzzleState,text=describeMove(before,m,promotion),san=sanOf(before,m,promotion);puzzleState=apply(before,m,promotion);puzzleLast=m;puzzleStep++;puzzleArrow=[];puzzleHints=0;
-  chessSounds?.playMove(before,m);
+  chessSounds?.playMove(before,m,m.promotion);
   if(facts.mate||base!==expected.slice(0,4)||puzzleStep>=puzzle.moves.length){puzzleDone=true;if(!puzzleMissed)puzzleResult(true);puzzleSay(puzzleMissed?'Got there':'Solved!',san+'. '+text);renderPuzzle();return;}
   puzzleBusy=true;puzzleSay('Good. Keep going',san+'. '+text);renderPuzzle();await pause(650);if(run!==puzzleRun)return;
   const reply=reviewUciMove(puzzleState,puzzle.moves[puzzleStep]),was=puzzleState;puzzleState=apply(was,reply,reply.promotion);puzzleLast=reply;puzzleStep++;puzzleBusy=false;chessSounds?.playMove(was,reply);renderPuzzle();
@@ -317,9 +317,27 @@ function renderProgress(){
 }
 
 /* ---------- Settings ---------- */
-const boardThemes={lagoon:['#f4ead3','#3f8f94','Lagoon'],walnut:['#f0dab6','#a9693f','Walnut'],berry:['#fce8e4','#c2587c','Berry'],slate:['#e2e8ef','#6c85a2','Slate'],meadow:['#f1f0d2','#6f9a4e','Meadow']};
-function applyLook(){const theme=load('chess-board','lagoon'),pieces=load('chess-pieces','carved');document.body.dataset.board=theme;document.body.dataset.pieces=pieces;pickRadio($('boardThemes'),b=>b.dataset.theme===theme);pickRadio($('pieceStyle'),b=>b.dataset.pieces===pieces);$('liveToggle').setAttribute('aria-pressed',String(liveOn));$('evalToggle').setAttribute('aria-pressed',String(evalOn));}
-for(const [id,[light,dark,label]] of Object.entries(boardThemes)){const b=make('button');b.dataset.theme=id;b.title=label;b.setAttribute('aria-label',label);b.setAttribute('role','radio');b.style.setProperty('--l',light);b.style.setProperty('--d',dark);b.onclick=()=>{save('chess-board',id);applyLook();};$('boardThemes').append(b);}
+const boardThemes={walnut:'Walnut',marble:'Marble',glass:'Glass',steel:'Steel',mat:'Club mat',neon:'Neon',lagoon:['#f4ead3','#3f8f94','Lagoon'],berry:['#fce8e4','#c2587c','Berry'],slate:['#e2e8ef','#6c85a2','Slate'],meadow:['#f1f0d2','#6f9a4e','Meadow']};
+const soundPacks={match:'Match board',wood:'Wood',marble:'Marble',glass:'Glass',steel:'Steel',mat:'Soft mat','8bit':'8-bit',laser:'Laser',bubble:'Bubble'};
+function applyLook(){const theme=load('chess-board','lagoon'),pieces=load('chess-pieces','carved');document.body.dataset.board=theme;document.body.dataset.pieces=pieces;pickRadio($('boardThemes'),b=>b.dataset.theme===theme);pickRadio($('pieceStyle'),b=>b.dataset.pieces===pieces);pickRadio($('soundPacks'),b=>b.dataset.pack===chessSounds.choice);$('liveToggle').setAttribute('aria-pressed',String(liveOn));$('evalToggle').setAttribute('aria-pressed',String(evalOn));}
+for(const [id,look] of Object.entries(boardThemes)){
+  const flat=Array.isArray(look),b=make('button'),swatch=make('i');b.dataset.theme=id;b.setAttribute('role','radio');
+  if(flat){swatch.style.setProperty('--l',look[0]);swatch.style.setProperty('--d',look[1]);}else swatch.style.backgroundImage='url(boards/'+id+'.webp)',swatch.className='material';
+  b.append(swatch,make('span','',flat?look[2]:look));b.onclick=()=>{save('chess-board',id);applyLook();if(chessSounds.choice==='match')chessSounds.preview();};$('boardThemes').append(b);
+}
+for(const [id,label] of Object.entries(soundPacks)){const b=make('button','',label);b.dataset.pack=id;b.setAttribute('role','radio');b.onclick=()=>{chessSounds.choose(id);applyLook();};$('soundPacks').append(b);}
+
+/* ---------- Arcade effects: shown with the 8-bit, Laser and Bubble sounds ---------- */
+globalThis.arcadeEffect=(f,pack)=>{
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const cell=[...document.querySelectorAll('#board [data-square="'+f.to+'"],#puzzleBoard [data-puzzle-square="'+f.to+'"]')].find(x=>x.offsetParent),grid=cell?.parentElement;if(!cell)return;
+  const box=cell.getBoundingClientRect(),layer=make('div','arcade '+{'8bit':'pixels',laser:'zaps',bubble:'pops'}[pack]);layer.setAttribute('aria-hidden','true');layer.style.cssText=`left:${box.left+box.width/2}px;top:${box.top+box.height/2}px;--cell:${box.width}px`;
+  const colours=pack==='bubble'?['#8be9ff','#ffb3e6','#d9ff9e']:pack==='laser'?['#ff3df0','#46f0ff','#fff36b']:['#ff7a59','#ffd166','#7ed957','#46f0ff'],count=f.taken?10+f.value*2:f.promoted||f.mate?26:4;
+  for(let i=0;i<count;i++){const bit=make('i'),turn=(i+Math.random()*.7)/count*Math.PI*2,far=(f.taken||f.promoted||f.mate?.9+Math.random()*1.3:.55)*box.width;bit.style.cssText=`--x:${Math.cos(turn)*far}px;--y:${Math.sin(turn)*far}px;--turn:${turn}rad;--c:${colours[i%colours.length]};animation-delay:${Math.random()*60}ms`;layer.append(bit);}
+  const words=f.mate?'K.O.!':f.promoted?'Level up!':f.taken?'+'+f.value:f.check?'Check!':'';if(words)layer.append(make('b','',words));
+  document.body.append(layer);setTimeout(()=>layer.remove(),1100);
+  if(f.mate||f.check||f.value>=5)grid.animate([0,-5,5,-3,3,0].map(x=>({transform:`translateX(${x}px)`})),{duration:260});
+};
 for(const b of $('pieceStyle').children)b.onclick=()=>{save('chess-pieces',b.dataset.pieces);applyLook();};
 $('liveToggle').onclick=()=>{liveOn=!liveOn;save('chess-live-coach',liveOn);applyLook();spokenFor='';if(!liveOn||!moves.length)greet();render();};
 $('evalToggle').onclick=()=>{evalOn=!evalOn;save('chess-eval-bar',evalOn);applyLook();render();};

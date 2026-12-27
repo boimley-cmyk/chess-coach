@@ -176,14 +176,15 @@
 </div>
 
 <dialog id="settingsDialog" aria-labelledby="settingsTitle"><h2 id="settingsTitle">Settings</h2>
-  <h3>Board</h3><div id="boardThemes" class="swatches" role="radiogroup" aria-label="Board colours"></div>
+  <h3>Board</h3><div id="boardThemes" class="swatches" role="radiogroup" aria-label="Board"></div>
   <div class="row"><span id="pieceLabel">Pieces</span><div id="pieceStyle" class="segmented" role="radiogroup" aria-labelledby="pieceLabel"><button data-pieces="carved" role="radio">Carved</button><button data-pieces="symbols" role="radio">Symbols</button></div></div>
+  <h3>Sounds</h3><div id="soundPacks" class="packs" role="radiogroup" aria-label="Sounds"></div>
+  <button id="sound" class="switch" aria-pressed="true">Sound: On</button>
   <h3>Coach</h3>
   <button id="liveToggle" class="switch" aria-pressed="true">Comment on my moves as I play</button>
   <button id="evalToggle" class="switch" aria-pressed="true">Evaluation bar</button>
   <button id="hintsToggle" class="switch" aria-pressed="false">Hints: Off</button>
   <h3>Other</h3>
-  <button id="sound" class="switch" aria-pressed="true">Sound: On</button>
   <label class="check"><input id="showSquareNames" type="checkbox"> Show the name of every square on the game board</label>
   <p class="fine keys">Keys: ← → step through moves · H hint · T threats · U undo · F flip · 1–6 switch section</p>
   <button id="closeSettings" class="primary wide">Done</button>
