@@ -69,7 +69,7 @@ for(const b of $('sidePick').children)b.onclick=()=>{sideChoice=b.dataset.side;s
 $('aiDifficulty').value=opponentFor(load('chess-level','easy')).level;showOpponent();showSide();
 const startAI=$('aiStart').onclick,startLocal=$('aiLocal').onclick;
 $('aiStart').onclick=()=>{$('aiColor').value=sideChoice==='r'?(Math.random()<.5?'w':'b'):sideChoice;startAI();if(aiMode){$('setup').open=false;topOfPanel();if(currentView!=='play')showView('play');}};
-$('aiLocal').onclick=()=>{startLocal();notice='';$('setup').open=false;localTable=true;topOfPanel();render();};
+$('aiLocal').onclick=()=>{startLocal();notice='';$('setup').open=false;localTable=true;topOfPanel();render();if(!result()&&!(teachOn&&moves.length))talk('happy','Two players, one board.','You move both sides, or take turns with a friend. To play the computer instead, tap “Let '+opponentFor($('aiDifficulty').value).name+' play” above the board.');};
 let localTable=false;
 // Resign and New game stay at the top of the screen. New game borrows the opponent picker from the panel while it is open.
 $('gameTop').prepend($('resign'));$('resign').title='Resign';$('resign').setAttribute('aria-label','Resign');$('resign').innerHTML='<svg aria-hidden="true"><use href="#i-flag"/></svg><span>Resign</span>';
@@ -191,6 +191,13 @@ function arrowSvg(list,turned){
 }
 let dangerOn=load('chess-threats',false);
 $('dangerToggle').onclick=()=>{dangerOn=!dangerOn;save('chess-threats',dangerOn);render();};
+// A two-player game can be handed to the computer at any point: it takes the side at the top of the board.
+const handOver=make('button','hand-over'),canHandOver=()=>!aiMode&&!net&&!coach&&!preview&&reviewIndex===null&&!result()&&location.protocol!=='file:'&&(moves.length>0||localTable);
+function giveToComputer(side){aiMode=true;aiHuman=opponent(side);$('aiColor').value=aiHuman;localTable=false;queues={w:[],b:[]};queueMode='';$('queueMode').value='';selected=null;arrows=[];taughtFor='';savedLength=-1;$('setup').open=false;loadAI();}
+handOver.onclick=()=>{if(busy||!canHandOver())return;const side=flipped?'w':'b',who=opponentFor($('aiDifficulty').value).name;giveToComputer(side);talk('happy',who+' plays '+(side==='w'?'White':'Black')+' now.','You only move the '+(side==='w'?'black':'white')+' pieces from here.');spokenFor=currentReviewUci().join(' ');render();};
+// Moving a piece before pressing Play starts the game against the chosen opponent, not a two-player game.
+const chooseBeforeStart=choose;
+choose=function(i,end){if(!moves.length&&!aiMode&&!localTable&&!net&&!coach&&!queueMode&&!busy&&reviewIndex===null&&!preview&&location.protocol!=='file:'&&selected!==null&&legal(state,selected).some(m=>m.to===i)){const from=selected;giveToComputer('b');selected=from;}return chooseBeforeStart(i,end);};
 function renderStrips(){
   const position=hintPosition(),names=net?{[net.color]:'You',[opponent(net.color)]:'Opponent'}:coach?{[coach.lesson.side]:'You',[opponent(coach.lesson.side)]:'Coach'}:aiMode?{[aiHuman]:'You',[opponent(aiHuman)]:opponentFor($('aiDifficulty').value).name}:{w:'White',b:'Black'};
   const balance=materialFor(position,'w');
@@ -199,7 +206,8 @@ function renderStrips(){
     for(const [t,full] of [['q',1],['r',2],['b',2],['n',2],['p',8]]){const left=position.b.filter(p=>p&&p.toLowerCase()===t&&color(p)===enemy).length;for(let i=left;i<full;i++)taken.append(make('span','pc pc-'+enemy+t));}
     face.dataset.face=side;
     const lead=side==='w'?balance:-balance;if(lead>0)taken.append(make('b','','+'+lead));
-    strip.replaceChildren(face,make('span','',names[side]),taken);strip.classList.toggle('to-move',position.turn===side&&!(reviewIndex===null&&result()));
+    for(const child of [...strip.children])if(child!==handOver)child.remove();strip.prepend(face,make('span','',names[side]),taken);
+    if(id==='stripTop'){handOver.hidden=!canHandOver();handOver.textContent='Let '+opponentFor($('aiDifficulty').value).name+' play';if(handOver.parentNode!==strip)strip.append(handOver);}strip.classList.toggle('to-move',position.turn===side&&!(reviewIndex===null&&result()));
   }
 }
 
@@ -436,5 +444,5 @@ if(location.hostname.endsWith('.github.io'))$('networkBox').hidden=true;
 const query=new URLSearchParams(location.search);
 if(query.has('room'))$('networkBox').open=true;
 else if(query.get('ai')==='1')$('setup').open=false;
-else{const kept=load('chess-current',null),line=kept&&readUci(kept.uci||[]);if(line?.length){aiHuman=kept.human;aiMode=!!kept.ai&&location.protocol!=='file:';$('aiDifficulty').value=opponentFor(kept.level).level;showOpponent();setGame(line);flipped=aiMode&&aiHuman==='b';localTable=!aiMode;$('setup').open=false;notice='';talk('happy','Welcome back.','Your game is right where you left it.');spokenFor=currentReviewUci().join(' ');greetedFor=[aiMode,1,$('aiDifficulty').value].join();if(aiMode)loadAI();}}
+else{const kept=load('chess-current',null),line=kept&&readUci(kept.uci||[]);if(line?.length){aiHuman=kept.human;aiMode=!!kept.ai&&location.protocol!=='file:';$('aiDifficulty').value=opponentFor(kept.level).level;showOpponent();setGame(line);flipped=aiMode&&aiHuman==='b';localTable=!aiMode;$('setup').open=false;notice='';talk('happy','Welcome back.',aiMode?'Your game is right where you left it.':'This is a two-player game, so you move both sides. On your own? Tap “Let '+opponentFor(kept.level).name+' play” above the board.');spokenFor=currentReviewUci().join(' ');greetedFor=[aiMode,1,$('aiDifficulty').value].join();if(aiMode)loadAI();}}
 renderReviewResults();render();

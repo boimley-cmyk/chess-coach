@@ -8,6 +8,10 @@ In AI games and games on one screen, a separate Stockfish worker looks at each o
 
 **Threats** marks your pieces that are attacked and undefended, or attacked by something cheaper. It checks captures on that square only, not deeper tactics.
 
+## Who moves the other side
+
+Moving a piece before pressing Play starts the game against the chosen opponent. **Two players on this screen** leaves both sides to you; the coach says so, and **Let Hop play** (or whichever opponent is chosen) above the board hands that side to the computer at any point.
+
 ## Teach me
 
 The cap button under the board, the switch above **Play**, or `E` turns on **Teach me**. On each of your turns the coach shows the best move with up to three plain reasons, how the runner-up compares, and one rule to remember. **Show me** plays the engine's line on the board move by move with captions; the real game waits underneath and is not changed. **Hint** and **Better move** give the same explanation for one position.

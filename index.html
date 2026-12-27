@@ -94,7 +94,7 @@ body:not([data-pieces=symbols]) .pc{background-image:var(--art);background-size:
 .board-axis{display:grid;place-items:center;color:var(--soft);font:600 14px var(--title);pointer-events:none}.axis-top,.axis-right{display:none}.axis-left{grid-area:1/1;grid-template-rows:repeat(8,1fr);padding-right:8px}.axis-bottom{grid-area:2/2;grid-template-columns:repeat(8,1fr);padding-top:7px}
 .board-row{display:flex;gap:6px}.board-row .coordinate-frame{flex:1}
 .eval-bar,.review-eval-bar{width:22px;flex:none;border-radius:6px;background:#17131f;position:relative;overflow:hidden;margin-bottom:24px}.eval-bar i,.review-eval-white{position:absolute;inset:auto 0 0;height:50%;background:#fbf5e6;transition:height .5s}.eval-bar.turned i{inset:0 0 auto}.eval-bar b{position:absolute;inset:auto 0 4px;text-align:center;font:600 11px var(--title);color:#17131f}.eval-bar.black-ahead b{color:#fbf5e6}.eval-bar:is(.black-ahead:not(.turned),.turned:not(.black-ahead)) b{inset:4px 0 auto}
-.player-strip{display:flex;align-items:center;gap:10px;height:44px;padding-left:22px;font-weight:600}.strip-face{width:34px;height:34px;flex:none;border-radius:9px;background-color:var(--raise)}.player-strip.to-move .strip-face{box-shadow:0 0 0 3px var(--hot)}
+.player-strip{display:flex;align-items:center;gap:10px;height:44px;padding-left:22px;font-weight:600}.strip-face{width:34px;height:34px;flex:none;border-radius:9px;background-color:var(--raise)}.player-strip.to-move .strip-face{box-shadow:0 0 0 3px var(--hot)}.player-strip .hand-over{position:relative;flex:none;margin-left:auto;min-height:0;height:calc(100% - 8px);max-height:32px;padding:0 12px;font-size:14px;line-height:1;background:var(--hot);color:var(--hot-ink);font-weight:650}.player-strip .hand-over::after{content:"";position:absolute;inset:-8px -4px -4px}.taken+.hand-over:not([hidden]){margin-left:0}.player-strip>span:nth-child(2),.taken b{flex:none}.taken{min-width:0;overflow:hidden}
 .taken{display:flex;align-items:center;margin-left:auto}.taken .pc{width:22px;height:22px;margin-left:-8px}.taken b{font:600 15px var(--title);color:var(--sun);margin-left:8px}
 .tools{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:6px}.tools button{display:flex;gap:6px;align-items:center}.tools button[aria-pressed=true]:not(:disabled){background:var(--sun);color:#2c2103}#movePosition{font-size:14px;color:var(--soft);margin-right:auto;white-space:nowrap}#stageGame .tools{padding-left:22px}
 .stage-title{font:600 26px var(--title);margin-bottom:12px;padding-left:22px}.preview-side{padding:8px 0 8px 22px;color:var(--soft);font-weight:600}
@@ -1221,7 +1221,7 @@ for(const b of $('sidePick').children)b.onclick=()=>{sideChoice=b.dataset.side;s
 $('aiDifficulty').value=opponentFor(load('chess-level','easy')).level;showOpponent();showSide();
 const startAI=$('aiStart').onclick,startLocal=$('aiLocal').onclick;
 $('aiStart').onclick=()=>{$('aiColor').value=sideChoice==='r'?(Math.random()<.5?'w':'b'):sideChoice;startAI();if(aiMode){$('setup').open=false;topOfPanel();if(currentView!=='play')showView('play');}};
-$('aiLocal').onclick=()=>{startLocal();notice='';$('setup').open=false;localTable=true;topOfPanel();render();};
+$('aiLocal').onclick=()=>{startLocal();notice='';$('setup').open=false;localTable=true;topOfPanel();render();if(!result()&&!(teachOn&&moves.length))talk('happy','Two players, one board.','You move both sides, or take turns with a friend. To play the computer instead, tap “Let '+opponentFor($('aiDifficulty').value).name+' play” above the board.');};
 let localTable=false;
 // Resign and New game stay at the top of the screen. New game borrows the opponent picker from the panel while it is open.
 $('gameTop').prepend($('resign'));$('resign').title='Resign';$('resign').setAttribute('aria-label','Resign');$('resign').innerHTML='<svg aria-hidden="true"><use href="#i-flag"/></svg><span>Resign</span>';
@@ -1343,6 +1343,13 @@ function arrowSvg(list,turned){
 }
 let dangerOn=load('chess-threats',false);
 $('dangerToggle').onclick=()=>{dangerOn=!dangerOn;save('chess-threats',dangerOn);render();};
+// A two-player game can be handed to the computer at any point: it takes the side at the top of the board.
+const handOver=make('button','hand-over'),canHandOver=()=>!aiMode&&!net&&!coach&&!preview&&reviewIndex===null&&!result()&&location.protocol!=='file:'&&(moves.length>0||localTable);
+function giveToComputer(side){aiMode=true;aiHuman=opponent(side);$('aiColor').value=aiHuman;localTable=false;queues={w:[],b:[]};queueMode='';$('queueMode').value='';selected=null;arrows=[];taughtFor='';savedLength=-1;$('setup').open=false;loadAI();}
+handOver.onclick=()=>{if(busy||!canHandOver())return;const side=flipped?'w':'b',who=opponentFor($('aiDifficulty').value).name;giveToComputer(side);talk('happy',who+' plays '+(side==='w'?'White':'Black')+' now.','You only move the '+(side==='w'?'black':'white')+' pieces from here.');spokenFor=currentReviewUci().join(' ');render();};
+// Moving a piece before pressing Play starts the game against the chosen opponent, not a two-player game.
+const chooseBeforeStart=choose;
+choose=function(i,end){if(!moves.length&&!aiMode&&!localTable&&!net&&!coach&&!queueMode&&!busy&&reviewIndex===null&&!preview&&location.protocol!=='file:'&&selected!==null&&legal(state,selected).some(m=>m.to===i)){const from=selected;giveToComputer('b');selected=from;}return chooseBeforeStart(i,end);};
 function renderStrips(){
   const position=hintPosition(),names=net?{[net.color]:'You',[opponent(net.color)]:'Opponent'}:coach?{[coach.lesson.side]:'You',[opponent(coach.lesson.side)]:'Coach'}:aiMode?{[aiHuman]:'You',[opponent(aiHuman)]:opponentFor($('aiDifficulty').value).name}:{w:'White',b:'Black'};
   const balance=materialFor(position,'w');
@@ -1351,7 +1358,8 @@ function renderStrips(){
     for(const [t,full] of [['q',1],['r',2],['b',2],['n',2],['p',8]]){const left=position.b.filter(p=>p&&p.toLowerCase()===t&&color(p)===enemy).length;for(let i=left;i<full;i++)taken.append(make('span','pc pc-'+enemy+t));}
     face.dataset.face=side;
     const lead=side==='w'?balance:-balance;if(lead>0)taken.append(make('b','','+'+lead));
-    strip.replaceChildren(face,make('span','',names[side]),taken);strip.classList.toggle('to-move',position.turn===side&&!(reviewIndex===null&&result()));
+    for(const child of [...strip.children])if(child!==handOver)child.remove();strip.prepend(face,make('span','',names[side]),taken);
+    if(id==='stripTop'){handOver.hidden=!canHandOver();handOver.textContent='Let '+opponentFor($('aiDifficulty').value).name+' play';if(handOver.parentNode!==strip)strip.append(handOver);}strip.classList.toggle('to-move',position.turn===side&&!(reviewIndex===null&&result()));
   }
 }
 
@@ -1588,7 +1596,7 @@ if(location.hostname.endsWith('.github.io'))$('networkBox').hidden=true;
 const query=new URLSearchParams(location.search);
 if(query.has('room'))$('networkBox').open=true;
 else if(query.get('ai')==='1')$('setup').open=false;
-else{const kept=load('chess-current',null),line=kept&&readUci(kept.uci||[]);if(line?.length){aiHuman=kept.human;aiMode=!!kept.ai&&location.protocol!=='file:';$('aiDifficulty').value=opponentFor(kept.level).level;showOpponent();setGame(line);flipped=aiMode&&aiHuman==='b';localTable=!aiMode;$('setup').open=false;notice='';talk('happy','Welcome back.','Your game is right where you left it.');spokenFor=currentReviewUci().join(' ');greetedFor=[aiMode,1,$('aiDifficulty').value].join();if(aiMode)loadAI();}}
+else{const kept=load('chess-current',null),line=kept&&readUci(kept.uci||[]);if(line?.length){aiHuman=kept.human;aiMode=!!kept.ai&&location.protocol!=='file:';$('aiDifficulty').value=opponentFor(kept.level).level;showOpponent();setGame(line);flipped=aiMode&&aiHuman==='b';localTable=!aiMode;$('setup').open=false;notice='';talk('happy','Welcome back.',aiMode?'Your game is right where you left it.':'This is a two-player game, so you move both sides. On your own? Tap “Let '+opponentFor(kept.level).name+' play” above the board.');spokenFor=currentReviewUci().join(' ');greetedFor=[aiMode,1,$('aiDifficulty').value].join();if(aiMode)loadAI();}}
 renderReviewResults();render();
 </script>
 </body></html>
