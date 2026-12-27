@@ -7,7 +7,7 @@
   document.body.dataset.life=level;
   const alive=()=>level!=='calm'&&!stillness.matches,rand=(a,b)=>a+Math.random()*(b-a),pick=list=>list[Math.floor(Math.random()*list.length)];
   const cellAt=(grid,i)=>grid.querySelector('[data-square="'+i+'"],[data-puzzle-square="'+i+'"]'),pieceAt=(grid,i)=>{const p=cellAt(grid,i)?.querySelector('.piece');return p?.classList.contains('pc')?p:null;};
-  const position=grid=>grid===main?state:puzzleState,visible=el=>!!el?.offsetParent,wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const position=grid=>grid===main?preview?.state||state:puzzleState,visible=el=>!!el?.offsetParent,wait=ms=>new Promise(r=>setTimeout(r,ms));
   const values={p:1,n:3,b:3,r:5,q:9,k:9};
 
   /* ---------- Reactions that outlive a redraw ---------- */
@@ -21,7 +21,7 @@
   function faceMood(side){if(level==='calm')return '';const end=ending(main);if(end)return end.loser===side?'scared':'glad';const f=faces[side];return f&&f.until>performance.now()?f.mood:'';}
   // Who lost, when a board shows a finished win.
   function ending(grid){
-    if(grid===main&&reviewIndex!==null)return null;const s=position(grid);if(!s)return null;if(s.resigned)return {loser:s.resigned,s};
+    if(grid===main&&reviewIndex!==null&&!preview)return null;const s=position(grid);if(!s)return null;if(s.resigned)return {loser:s.resigned,s};
     return inCheck(s,s.turn)&&!allLegal(s).length?{loser:s.turn,s}:null;
   }
 
@@ -29,7 +29,7 @@
   const looking=new Map();
   function gaze(grid){
     const squares=grid.keptSquares;if(!squares||level==='calm')return;let spot=looking.get(grid);
-    if(!spot){const to=grid===main?(reviewIndex===null?last:snapshots[reviewIndex]?.last)?.to:puzzleLast?.to;if(to!==undefined){const n=squares.indexOf(cellAt(grid,to));spot={x:n%8+.5,y:Math.floor(n/8)+.5};}}
+    if(!spot){const to=grid===main?(preview?preview.last:reviewIndex===null?last:snapshots[reviewIndex]?.last)?.to:puzzleLast?.to;if(to!==undefined){const n=squares.indexOf(cellAt(grid,to));spot={x:n%8+.5,y:Math.floor(n/8)+.5};}}
     squares.forEach((cell,n)=>{const piece=cell.firstElementChild;if(!piece?.classList.contains('pc'))return;const dx=spot?spot.x-n%8-.5:0,dy=spot?spot.y-Math.floor(n/8)-.5:0,far=Math.hypot(dx,dy)||1,much=Math.min(1,far/1.2);piece.style.setProperty('--gx',(dx/far*much).toFixed(2));piece.style.setProperty('--gy',(dy/far*much).toFixed(2));});
   }
   // Pieces watch the pointer, or the piece being dragged, then go back to the last move.
@@ -123,7 +123,7 @@
   /* ---------- Setting up and waiting ---------- */
   const greeted=new WeakSet();let opened=false;
   function entrance(grid){
-    const s=position(grid);if(!s||!visible(grid)||greeted.has(s))return;const fresh=grid===main?!moves.length||!opened:!puzzleLast;greeted.add(s);if(grid===main)opened=true;if(!fresh||!alive())return;
+    const s=position(grid);if(!s||preview||!visible(grid)||greeted.has(s))return;const fresh=grid===main?!moves.length||!opened:!puzzleLast;greeted.add(s);if(grid===main)opened=true;if(!fresh||!alive())return;
     grid.keptSquares?.forEach((cell,n)=>{const i=Number(cell.dataset.square??cell.dataset.puzzleSquare);if(s.b[i])react(grid,i,[{transform:'translateY(-75%) scale(.9,1.12)',opacity:0},{offset:.55,transform:'none',opacity:1,easing:'ease-out'},{offset:.7,transform:'scale(1.15,.82)'},{offset:.87,transform:'scale(.97,1.05)'},{transform:'none'}],{duration:430,delay:n%8*34+(n<32?0:90)+Math.random()*30,easing:'cubic-bezier(.5,0,.9,.6)'});});
   }
   const habits={
@@ -148,7 +148,7 @@
     entrance(grid);
   }
   const plainMove=animateMove;
-  animateMove=async function(m,before){if(!alive())return plainMove(m,before);if(reviewIndex!==null||!visible(main))return;return travel(main,m,before,typeof suppressClick!=='undefined'&&suppressClick);};
+  animateMove=async function(m,before){if(!alive())return plainMove(m,before);if(reviewIndex!==null&&!preview||!visible(main))return;return travel(main,m,before,typeof suppressClick!=='undefined'&&suppressClick);};
   globalThis.life={
     get level(){return level;},get still(){return stillness.matches;},alive,revive,faceMood,cheer,finale,
     choose(name){level=name;document.body.dataset.life=name;try{localStorage.setItem('chess-life',JSON.stringify(name));}catch{}},

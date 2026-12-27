@@ -19,7 +19,7 @@
   <symbol id="i-squares" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM12 4v16M4 12h16"/></symbol>
   <symbol id="i-progress" viewBox="0 0 24 24"><path d="M7.500 4h9v6a4.500 4.500 0 0 1-9 0zM7.500 5.500h-4c0 3.500 1.500 5 4 5M16.500 5.500h4c0 3.500-1.500 5-4 5M12 14.500v3M8 20.500h8c0-2-1.500-3-4-3s-4 1-4 3z"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/></symbol>
-  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 5h12l-3 4 3 4H6"/></symbol><symbol id="i-new" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-teach" viewBox="0 0 24 24"><path d="M12 5L2.500 9.500 12 14l9.500-4.500zM6.500 11.500V16c1.500 1.400 3.300 2 5.500 2s4-.6 5.500-2v-4.500M21.500 9.500v5"/></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 5h12l-3 4 3 4H6"/></symbol><symbol id="i-new" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-forward" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
   <symbol id="i-live" viewBox="0 0 24 24"><path d="M6 5l7 7-7 7M17.500 5v14"/></symbol>
@@ -53,6 +53,7 @@
       <button id="moveForward" title="Next move (right arrow)" aria-label="Next move"><svg><use href="#i-forward"/></svg></button>
       <button id="moveLive" title="Return to the current position"><svg><use href="#i-live"/></svg><span>Live</span></button>
       <span id="movePosition" aria-live="polite"></span>
+      <button id="teachToggle" aria-pressed="false" aria-label="Teach me" title="Explain the best move each turn (E)"><svg><use href="#i-teach"/></svg><span>Teach me</span></button>
       <button id="gameHintAsk" title="Suggest a move (H)"><svg><use href="#i-hint"/></svg><span id="gameHintLabel">Hint</span></button>
       <button id="dangerToggle" aria-pressed="false" title="Mark pieces that can be won (T)"><svg><use href="#i-threat"/></svg><span>Threats</span></button>
       <button id="undo" title="Take back (U)"><svg><use href="#i-undo"/></svg><span>Undo</span></button>
@@ -93,7 +94,7 @@
   <section data-panel="play" class="play-panel">
     <div id="coachTalk" class="coach-talk" data-mood="happy">
       <svg class="face" viewBox="0 0 120 120" aria-hidden="true"><use href="#coachFace"/><g class="eyes"><circle cx="48" cy="66" r="5"/><circle cx="70" cy="66" r="5"/></g><path class="brow happy" d="M42 56q6-4 11 0M65 56q6-4 11 0"/><path class="brow worried" d="M41 57l12-5M77 57l-12-5"/><path class="mouth happy" d="M49 77q10 10 20 0"/><path class="mouth worried" d="M50 82q9-7 18 0"/><path class="mouth thinking" d="M52 80h13"/></svg>
-      <div class="bubble"><strong id="coachTalkTitle"></strong><p id="coachTalkText" aria-live="polite"></p><p id="gameHintText" aria-live="polite"></p><div id="coachTalkActions" class="controls"></div><button id="gameHintClear" class="quiet" hidden>Clear hint</button></div>
+      <div class="bubble"><strong id="coachTalkTitle"></strong><p id="coachTalkText" aria-live="polite"></p><ul id="coachWhy" class="why"></ul><p id="gameHintText" aria-live="polite"></p><div id="coachTalkActions" class="controls"></div><button id="gameHintClear" class="quiet" hidden>Clear hint</button></div>
     </div>
     <div id="installCard" class="install-card" hidden><span class="pc pc-wn" aria-hidden="true"></span><p id="installText"></p><button id="installApp" class="primary">Install</button><button id="installLater" class="quiet">Not now</button></div>
     <details id="setup" class="setup" open><summary id="setupSummary">Choose your opponent</summary>
@@ -101,6 +102,7 @@
       <div class="row"><span id="sideLabel">Play as</span><div id="sidePick" class="segmented" role="radiogroup" aria-labelledby="sideLabel"><button data-side="w" role="radio" aria-checked="true">White</button><button data-side="r" role="radio" aria-checked="false">Random</button><button data-side="b" role="radio" aria-checked="false">Black</button></div></div>
       <select id="aiColor" hidden><option value="w">White</option><option value="b">Black</option></select>
       <select id="aiDifficulty" hidden><option value="starter">Starter</option><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="strong">Strong</option><option value="hard">Hard</option><option value="max">Max</option></select>
+      <button id="teachSetup" class="switch wide" aria-pressed="false">Teach me as I play</button>
       <button id="aiStart" class="primary wide">Start game</button>
       <button id="aiLocal" class="wide">Two players on this screen</button>
       <p id="aiStatus" class="fine" aria-live="polite">Two-player mode</p>
@@ -185,12 +187,13 @@
   <h3>Sounds</h3><div id="soundPacks" class="packs" role="radiogroup" aria-label="Sounds"></div>
   <button id="sound" class="switch" aria-pressed="true">Sound: On</button>
   <h3>Coach</h3>
-  <button id="liveToggle" class="switch" aria-pressed="true">Comment on my moves as I play</button>
+  <button id="teachSetting" class="switch" aria-pressed="false">Teach me the best move</button>
+  <button id="liveToggle" class="switch" aria-pressed="true">Comment on my moves</button>
   <button id="evalToggle" class="switch" aria-pressed="true">Evaluation bar</button>
   <button id="hintsToggle" class="switch" aria-pressed="false">Hints: Off</button>
   <h3>Other</h3>
   <label class="check"><input id="showSquareNames" type="checkbox"> Show the name of every square on the game board</label>
-  <p class="fine keys">Keys: ← → step through moves · H hint · T threats · U undo · F flip · 1–6 switch section</p>
+  <p class="fine keys">Keys: ← → step through moves · H hint · E teach me · T threats · U undo · F flip · 1–6 switch section</p>
   <button id="closeSettings" class="primary wide">Done</button>
 </dialog>
 <button id="updateReady" class="toast" hidden>A new version is ready. Tap to update.</button>

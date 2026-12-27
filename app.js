@@ -19,6 +19,8 @@ function showView(view){
   $('menuTitle').textContent=document.querySelector('.rail [data-go="'+view+'"]').textContent.trim();topOfPanel();
   if(view!=='learn')leaveLesson();
   if(view!=='learn'&&previewPlaying){previewStop();renderOpeningPreview();}
+  if(preview&&view!=='play'){dropPreview();render();}
+  if(view==='play')teachTurn();
   if(view==='puzzles'&&!puzzle)nextPuzzle();
   if(view==='progress')renderProgress();
   if(view==='review')renderReviewResults();
@@ -80,9 +82,10 @@ $('gameTop').prepend($('resign'));$('resign').title='Resign';$('resign').setAttr
 }
 
 /* ---------- Coach's voice ---------- */
-function talk(mood,title,text,{badge=null,actions=[]}={}){
+function talk(mood,title,text,{badge=null,actions=[],why=[],step=''}={}){
   $('coachTalk').dataset.mood=mood;$('coachTalkTitle').replaceChildren(...(badge?[experienceBadge(badge)]:[]),document.createTextNode(title));
-  $('coachTalkText').textContent=text;$('coachTalkActions').replaceChildren(...actions.map(([label,handler])=>pressButton(label,handler)));
+  $('coachTalkText').textContent=text;$('coachWhy').replaceChildren(...why.map(([label,line,className])=>{const item=make('li',className||'');if(label)item.append(make('b','',label));item.append(line);return item;}));
+  $('coachTalk').classList.toggle('teaching',why.length>0);$('coachTalkActions').replaceChildren(...actions.map(([label,handler,className])=>pressButton(label,handler,className||'')),...(step?[make('span','step',step)]:[]));
 }
 function greet(){
   const live=liveOn&&location.protocol!=='file:';
@@ -90,10 +93,10 @@ function greet(){
 }
 
 /* ---------- Live coach: judges each move while the game goes on ---------- */
-let liveOn=load('chess-live-coach',true),evalOn=load('chess-eval-bar',true),liveEngine=null,livePumping=false,liveBroken=false,spokenFor='',arrows=[],arrowKey='';
+let teachOn=load('chess-teach',false),liveOn=load('chess-live-coach',true),evalOn=load('chess-eval-bar',true),liveEngine=null,livePumping=false,liveBroken=false,spokenFor='',arrows=[],arrowKey='';
 const livePre=new Map(),liveJudged=new Map(),liveBudget={depth:14,time:450};
 // Never analyse a networked game: that would be engine help against a person.
-const liveAllowed=()=>(liveOn||evalOn)&&!liveBroken&&!net&&!coach&&!reviewRunning&&location.protocol!=='file:'&&(moves.length>0||aiMode);
+const liveAllowed=()=>(liveOn||evalOn||teachOn)&&!liveBroken&&!net&&!coach&&!reviewRunning&&location.protocol!=='file:'&&(moves.length>0||aiMode||teachOn&&localTable);
 function liveTask(){
   if(!liveAllowed())return null;
   const uci=currentReviewUci(),n=uci.length,prefix=c=>uci.slice(0,c).join(' ');
@@ -106,7 +109,7 @@ async function livePump(){
   try{
     let task;while((task=liveTask())){
       if(!liveEngine){liveEngine=new GameReviewEngine();await liveEngine.ready;}
-      if(task.type==='look'){livePre.set(task.key,await liveEngine.search(reviewCommand(task.uci,task.count),liveBudget));}
+      if(task.type==='look'){livePre.set(task.key,await liveEngine.search(reviewCommand(task.uci,task.count),teachOn?teachBudget:liveBudget));}
       else{const lines=livePre.get(task.preKey),actual=task.uci[task.k],best=lines[0],played=lines.find(l=>l.pv[0]===actual)||(await liveEngine.search(reviewCommand(task.uci,task.k),liveBudget,1,[actual]))[0];
         liveJudged.set(task.key,{...task,actual,best,played,...reviewQuality(best,played,actual)});}
       showLive();
@@ -129,6 +132,25 @@ function judgement(row){
   if(row.label==='Inaccuracy')return ['thinking',san+' is playable, but you had better.',sanOf(row.before,better,better.promotion)+' was stronger. '+describeMove(row.before,better,better.promotion)];
   return ['worried',row.label==='Blunder'?san+' is a serious mistake.':san+' gives something away.',punishment(row)||'The engine much prefers another move.'];
 }
+/* ---------- Teach me: the best move and why, on every turn ---------- */
+const teachBudget={depth:16,time:900};let taughtFor='';
+const myTurn=()=>!busy&&!preview&&reviewIndex===null&&!queueMode&&!result()&&(!aiMode||state.turn===aiHuman);
+function teach(position,lines,{prefix=[],lastMove=last}={}){
+  const lesson=explainBest(position,lines);if(!lesson)return false;const live=reviewIndex===null,m=lesson.move,again=()=>teach(position,lines,{prefix,lastMove});
+  showArrows([...lesson.warnings.map(w=>({...w,color:'#ff4d5e'})),{from:m.from,to:m.to,color:'#7ed957'}]);
+  const actions=[['Show me',()=>startPreview(position,lines[0],lastMove,again),'primary']];
+  if(live)actions.push(['Play it',()=>{if(!myTurn()||state!==position)return;selected=null;choose(m.from,null);choose(m.to,null);}]);else actions.push(['Return to game',()=>{talk('happy','Your move.','');jumpToMove(moves.length);}]);
+  talk('happy',lesson.title,'',{actions,why:[...lesson.reasons.map(r=>[r.kind,r.text]),...(lesson.compare?[['',lesson.compare,'aside']]:[]),['Remember',lesson.rule,'rule'],...prefix]});topOfPanel();render();return true;
+}
+function teachTurn(){
+  if(!teachOn||!liveAllowed()||!myTurn()||currentView!=='play')return;const uci=currentReviewUci(),key='#'+uci.join(' ');if(taughtFor===key)return;const lines=livePre.get(uci.join(' '));if(!lines)return;taughtFor=key;
+  const k=uci.length-(aiMode?2:1),row=liveOn&&k>=0?liveJudged.get(uci.slice(0,k+1).join(' ')):null,prefix=[];if(row&&['Mistake','Blunder','Missed mate'].includes(row.label)){const reply=reviewUciMove(row.after,row.played.pv[1]);prefix.push([aiMode?'About your last move':'About the last move',judgement(row)[1]+(reply?' It allowed '+moveWords(row.after,reply,reply.promotion)+'.':''),'aside']);}
+  spokenFor=uci.slice(0,k+1).join(' ');teach(state,lines,{prefix});
+}
+// Leaving half-way through an idea: the coach goes back to the real position.
+function dropPreview(){preview=null;taughtFor='';talk('happy','Your move.','');}
+function setTeach(on){teachOn=on;save('chess-teach',on);taughtFor='';if(preview)dropPreview();if(!on){arrows=[];if(moves.length)talk('happy','Your move.','Tap the lightbulb whenever you want one move explained.');else greet();}else if(!moves.length&&!aiMode&&!localTable)talk('happy','Teach me is on.','Start a game. On each of your turns I’ll show the best move and explain why it works.');else if(myTurn())talk('thinking','Let me look at this position…','I’ll show you the best move and explain why it works.');applyLook();render();teachTurn();}
+globalThis.teachHint=(position,lines)=>{if(hintPosition()===position&&currentView==='play')teach(position,lines,{lastMove:reviewIndex===null?last:snapshots[reviewIndex].last});};
 function showArrows(list){arrows=list;arrowKey=hintKey();}
 function showLive(){
   if(!liveAllowed()){return;}
@@ -138,16 +160,16 @@ function showLive(){
     spokenFor=key;const [mood,title,text]=judgement(row),slip=['Inaccuracy','Mistake','Blunder','Missed mate'].includes(row.label),actions=[];if(slip&&currentView==='play')topOfPanel();
     if(slip){
       if(row.played.pv[1]&&row.label!=='Inaccuracy')actions.push(['Show why',()=>{jumpToMove(row.k+1);const m=reviewUciMove(row.after,row.played.pv[1]);showArrows([{...m,color:'#ff4d5e'}]);render();}]);
-      actions.push(['Better move',()=>{jumpToMove(row.k);const m=reviewUciMove(row.before,row.best.pv[0]);showArrows([{...m,color:'#7ed957'}]);render();}]);
+      actions.push(['Better move',()=>{jumpToMove(row.k);teach(row.before,[row.best],{lastMove:snapshots[row.k]?.last});}]);
       actions.push(['Take it back',()=>{if(reviewIndex!==null)jumpToMove(moves.length);$('undo').onclick();}]);
     }
     talk(mood,title,text,{badge:row.label,actions});
   }
-  renderEval();
+  renderEval();teachTurn();
 }
 function renderEval(){
   const bar=$('evalBar'),position=hintPosition(),count=reviewIndex===null?moves.length:reviewIndex,visible=evalOn&&!net&&!coach&&location.protocol!=='file:'&&(moves.length>0||aiMode);
-  bar.hidden=!visible;if(!visible)return;
+  bar.hidden=!visible;if(!visible||preview)return;
   bar.classList.toggle('turned',flipped);
   const line=livePre.get(currentReviewUci().slice(0,count).join(' '))?.[0],over=reviewIndex===null&&/^(White|Black) wins/.exec(result()||'')?.[1];
   if(!line&&!over)return;
@@ -331,7 +353,7 @@ function renderProgress(){
 const boardThemes={walnut:'Walnut',marble:'Marble',glass:'Glass',steel:'Steel',mat:'Club mat',neon:'Neon',lagoon:['#f4ead3','#3f8f94','Lagoon'],berry:['#fce8e4','#c2587c','Berry'],slate:['#e2e8ef','#6c85a2','Slate'],meadow:['#f1f0d2','#6f9a4e','Meadow']};
 const soundPacks={match:'Match board',wood:'Wood',marble:'Marble',glass:'Glass',steel:'Steel',mat:'Soft mat','8bit':'8-bit',laser:'Laser',bubble:'Bubble'};
 const lifeAbout={calm:'Pieces slide quietly.',lively:'Pieces hop, look around, react and knock each other off the board.',arcade:'Lively, plus points, sparks and shouts on any board.'};
-function applyLook(){const theme=load('chess-board','lagoon'),pieces=load('chess-pieces','carved');document.body.dataset.board=theme;document.body.dataset.pieces=pieces;pickRadio($('boardThemes'),b=>b.dataset.theme===theme);pickRadio($('pieceStyle'),b=>b.dataset.pieces===pieces);pickRadio($('soundPacks'),b=>b.dataset.pack===chessSounds.choice);pickRadio($('lifeLevel'),b=>b.dataset.life===life.level);$('lifeAbout').textContent=life.still&&life.level!=='calm'?'Your device’s Reduce Motion setting is on, so animation stays off here.':lifeAbout[life.level];$('liveToggle').setAttribute('aria-pressed',String(liveOn));$('evalToggle').setAttribute('aria-pressed',String(evalOn));}
+function applyLook(){const theme=load('chess-board','lagoon'),pieces=load('chess-pieces','carved');document.body.dataset.board=theme;document.body.dataset.pieces=pieces;pickRadio($('boardThemes'),b=>b.dataset.theme===theme);pickRadio($('pieceStyle'),b=>b.dataset.pieces===pieces);pickRadio($('soundPacks'),b=>b.dataset.pack===chessSounds.choice);pickRadio($('lifeLevel'),b=>b.dataset.life===life.level);$('lifeAbout').textContent=life.still&&life.level!=='calm'?'Your device’s Reduce Motion setting is on, so animation stays off here.':lifeAbout[life.level];$('liveToggle').setAttribute('aria-pressed',String(liveOn));for(const id of ['teachToggle','teachSetting','teachSetup'])$(id).setAttribute('aria-pressed',String(teachOn));$('evalToggle').setAttribute('aria-pressed',String(evalOn));}
 for(const [id,look] of Object.entries(boardThemes)){
   const flat=Array.isArray(look),b=make('button'),swatch=make('i');b.dataset.theme=id;b.setAttribute('role','radio');
   if(flat){swatch.style.setProperty('--l',look[0]);swatch.style.setProperty('--d',look[1]);}else swatch.style.backgroundImage='url(boards/'+id+'.webp)',swatch.className='material';
@@ -352,6 +374,7 @@ globalThis.arcadeEffect=(f,pack)=>{
 };
 for(const b of $('lifeLevel').children)b.onclick=()=>{life.choose(b.dataset.life);applyLook();render();if(puzzleState)renderPuzzle();};
 for(const b of $('pieceStyle').children)b.onclick=()=>{save('chess-pieces',b.dataset.pieces);applyLook();};
+for(const id of ['teachToggle','teachSetting','teachSetup'])$(id).onclick=()=>setTeach(!teachOn);
 $('liveToggle').onclick=()=>{liveOn=!liveOn;save('chess-live-coach',liveOn);applyLook();spokenFor='';if(!liveOn||!moves.length)greet();render();};
 $('evalToggle').onclick=()=>{evalOn=!evalOn;save('chess-eval-bar',evalOn);applyLook();render();};
 $('openSettings').onclick=()=>$('settingsDialog').showModal();$('closeSettings').onclick=()=>$('settingsDialog').close();
@@ -359,7 +382,7 @@ $('settingsDialog').onclick=e=>{if(e.target===$('settingsDialog'))$('settingsDia
 document.addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey||e.target.isContentEditable||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)||document.querySelector('dialog[open]'))return;
   const n=Number(e.key);if(n>=1&&n<=views.length){showView(views[n-1]);return;}
-  const target={h:currentView==='puzzles'?'puzzleHint':'gameHintAsk',t:'dangerToggle',u:'undo',f:'flip'}[e.key.toLowerCase()];
+  const target={h:currentView==='puzzles'?'puzzleHint':'gameHintAsk',e:'teachToggle',t:'dangerToggle',u:'undo',f:'flip'}[e.key.toLowerCase()];
   if(target&&!$(target).disabled&&$(target).offsetParent)$(target).click();
 });
 
@@ -392,7 +415,9 @@ showInstall();
 /* ---------- Tie it to the render chain ---------- */
 let greetedFor='';
 const appRender=render;render=function(){
-  appRender();
+  if(preview&&(preview.base!==state||preview.index!==reviewIndex||currentView!=='play'||coach||net))dropPreview();
+  if(reviewIndex!==null)taughtFor='';
+  appRender();$('teachToggle').disabled=!!net||!!coach||location.protocol==='file:';
   const inGame=moves.length>0||aiMode||!!net||localTable;document.body.classList.toggle('in-game',inGame&&!coach);
   if(coach)document.body.dataset.lesson='on';else delete document.body.dataset.lesson;
   $('setupSummary').textContent=inGame?'Start a new game':'Choose your opponent';
@@ -403,7 +428,7 @@ const appRender=render;render=function(){
   if(dangerOn&&!queueMode){const position=hintPosition();for(const i of loosePieces(position,net?net.color:aiMode?aiHuman:position.turn))document.querySelector('#board [data-square="'+i+'"]').classList.add('danger');}
   if(arrows.length&&arrowKey===hintKey())$('board').append(arrowSvg(arrows,flipped));else arrows=[];
   const mood=[aiMode,moves.length?1:0,$('aiDifficulty').value].join();if(!moves.length&&!result()&&greetedFor!==mood){greet();spokenFor='';}greetedFor=mood;
-  life.revive($('board'));watchResult();keepGame();if(!busy)livePump();
+  life.revive($('board'));watchResult();keepGame();if(!busy){livePump();teachTurn();}
 };
 applyLook();greet();
 // GitHub Pages only serves files, so rooms (which need server.cjs) are hidden there.

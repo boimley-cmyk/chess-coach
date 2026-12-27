@@ -8,6 +8,12 @@ In AI games and games on one screen, a separate Stockfish worker looks at each o
 
 **Threats** marks your pieces that are attacked and undefended, or attacked by something cheaper. It checks captures on that square only, not deeper tactics.
 
+## Teach me
+
+The cap button under the board, the switch above **Play**, or `E` turns on **Teach me**. On each of your turns the coach shows the best move with up to three plain reasons, how the runner-up compares, and one rule to remember. **Show me** plays the engine's line on the board move by move with captions; the real game waits underneath and is not changed. **Hint** and **Better move** give the same explanation for one position.
+
+The reasons are in `teach.js`. Each one is checked on the board (what can be taken after recaptures, what is newly threatened, which threat stops working, forced mates) or read off Stockfish's line, so nothing is guessed; when no concrete reason is found it says the move is a quiet improvement. The search is short (depth 16, 0.9 s). It is off in two-computer games.
+
 ## Puzzles
 
 Puzzles come from `puzzles.js`: positions from games Stockfish played against itself, kept only when one move is clearly winning at depth 16. Levels rise as you solve them. After a review, your own mistakes, blunders and missed mates (the latest 60) appear under **Your mistakes**. `node mine-puzzles.cjs 50 4` adds more, searching for 50 seconds with 4 engine processes; rebuild afterwards.
