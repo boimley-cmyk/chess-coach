@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b3036">
+<title>Local Chess</title>
+<style>
+/*STYLES*/
+</style>
+</head>
+<body data-view="play">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M12 3a3.500 3.500 0 0 1 2.200 6.200c.3 3.300 1.200 5.200 3.300 7.300h-11c2.100-2.100 3-4 3.300-7.300A3.500 3.500 0 0 1 12 3zM5 20.500h14"/></symbol>
+  <symbol id="i-learn" viewBox="0 0 24 24"><path d="M12 6.500C10 4.700 7 4.300 3.500 4.500v13.500c3.500-.2 6.500.2 8.500 2 2-1.800 5-2.200 8.500-2V4.500C17 4.300 14 4.700 12 6.500zM12 6.500V20"/></symbol>
+  <symbol id="i-puzzles" viewBox="0 0 24 24"><path d="M12 3.500l2.500 5.600 6 .7-4.500 4.100 1.200 6L12 16.900l-5.200 3 1.200-6L3.500 9.800l6-.7z"/></symbol>
+  <symbol id="i-review" viewBox="0 0 24 24"><path d="M3.500 20.500h17M4 15.500l4.500-5 4 3.500 7-9M15 5h4.500v4.500"/></symbol>
+  <symbol id="i-squares" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM12 4v16M4 12h16"/></symbol>
+  <symbol id="i-progress" viewBox="0 0 24 24"><path d="M7.500 4h9v6a4.500 4.500 0 0 1-9 0zM7.500 5.500h-4c0 3.500 1.500 5 4 5M16.500 5.500h4c0 3.500-1.500 5-4 5M12 14.500v3M8 20.500h8c0-2-1.500-3-4-3s-4 1-4 3z"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-forward" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-live" viewBox="0 0 24 24"><path d="M6 5l7 7-7 7M17.500 5v14"/></symbol>
+  <symbol id="i-hint" viewBox="0 0 24 24"><path d="M9 17.500c0-2.500-3-3.500-3-7.500a6 6 0 0 1 12 0c0 4-3 5-3 7.500zM10 21h4"/></symbol>
+  <symbol id="i-threat" viewBox="0 0 24 24"><path d="M12 3.500l8 3v5.500c0 4.500-3.200 7.200-8 9-4.800-1.800-8-4.500-8-9V6.500zM12 8v5M12 16v.3"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8.500 5L4 9.500 8.500 14M4.500 9.500H14a5.500 5.500 0 0 1 0 11h-3"/></symbol>
+  <symbol id="i-flip" viewBox="0 0 24 24"><path d="M7 4v15M3.500 15.500L7 19.500l3.500-4M17 20V5M13.500 8.500L17 4.500l3.500 4"/></symbol>
+  <symbol id="coachFace" viewBox="0 0 120 120"><path d="M24 14h20v12h10V14h12v12h10V14h20v30l-10 11H34L24 44z" fill="#fff3da"/><path d="M34 52h52l5 48H29z" fill="#fff3da"/><path d="M76 14h20v30l-10 11 5 45H74z" fill="#e9cda0"/><path d="M27 94h66c5 0 9 4 9 10v4H18v-4c0-6 4-10 9-10z" fill="#ffd166"/><path d="M76 94h17c5 0 9 4 9 10v4H78z" fill="#d9a53c"/></symbol>
+</svg>
+<div class="app">
+<nav class="rail" aria-label="Main">
+  <h1><span class="brand-mark pc pc-wn" aria-hidden="true"></span>Local Chess</h1>
+  <button data-go="play" aria-current="page"><svg><use href="#i-play"/></svg>Play</button>
+  <button data-go="learn"><svg><use href="#i-learn"/></svg>Openings</button>
+  <button data-go="puzzles"><svg><use href="#i-puzzles"/></svg>Puzzles</button>
+  <button data-go="review"><svg><use href="#i-review"/></svg>Review</button>
+  <button data-go="squares"><svg><use href="#i-squares"/></svg>Squares</button>
+  <button data-go="progress"><svg><use href="#i-progress"/></svg>Progress</button>
+  <button id="openSettings"><svg><use href="#i-settings"/></svg>Settings</button>
+</nav>
+
+<main class="stage">
+  <div id="stageGame" class="stage-col">
+    <div id="stripTop" class="player-strip"></div>
+    <div class="board-row"><div id="evalBar" class="eval-bar" role="img" aria-label="Evaluation" hidden><i></i><b></b></div><div id="board" class="board" aria-label="Chess board"></div></div>
+    <div id="stripBottom" class="player-strip"></div>
+    <div class="tools" role="toolbar" aria-label="Board tools">
+      <button id="moveBack" title="Previous move (left arrow)" aria-label="Previous move"><svg><use href="#i-back"/></svg></button>
+      <button id="moveForward" title="Next move (right arrow)" aria-label="Next move"><svg><use href="#i-forward"/></svg></button>
+      <button id="moveLive" title="Return to the current position"><svg><use href="#i-live"/></svg><span>Live</span></button>
+      <span id="movePosition" aria-live="polite"></span>
+      <button id="gameHintAsk" title="Suggest a move (H)"><svg><use href="#i-hint"/></svg><span id="gameHintLabel">Hint</span></button>
+      <button id="dangerToggle" aria-pressed="false" title="Mark pieces that can be won (T)"><svg><use href="#i-threat"/></svg><span>Threats</span></button>
+      <button id="undo" title="Take back (U)"><svg><use href="#i-undo"/></svg><span>Undo</span></button>
+      <button id="flip" title="Flip board (F)" aria-label="Flip board"><svg><use href="#i-flip"/></svg></button>
+    </div>
+  </div>
+
+  <div id="stagePreview" class="stage-col">
+    <p id="previewTopSide" class="preview-side">Black pieces</p>
+    <div id="openingPreviewBoard" class="preview-board" aria-label="Opening preview board"></div>
+    <p id="previewBottomSide" class="preview-side">White pieces</p>
+    <div class="tools">
+      <button id="previewReset" aria-label="Start again" title="Start again"><svg style="transform:scaleX(-1)"><use href="#i-live"/></svg></button>
+      <button id="previewBack" aria-label="Back"><svg><use href="#i-back"/></svg></button>
+      <button id="previewPlay" class="primary">▶ Play preview</button>
+      <button id="previewNext" aria-label="Next"><svg><use href="#i-forward"/></svg></button>
+    </div>
+  </div>
+
+  <div id="stagePuzzle" class="stage-col">
+    <p id="puzzleTurn" class="stage-title"></p>
+    <div id="puzzleBoard" class="board" aria-label="Puzzle board"></div>
+    <div class="tools"><button id="puzzleHint"><svg><use href="#i-hint"/></svg><span>Hint</span></button><button id="puzzleSolution">Show solution</button><button id="puzzleRetry">Try again</button><button id="puzzleNext" class="primary">Next puzzle</button></div>
+  </div>
+
+  <div id="stageReview" class="stage-col">
+    <div id="reviewVariationBoard" class="preview-board" aria-label="Review variation board"></div>
+    <div class="tools"><button id="reviewVarBack">← Line back</button><button id="reviewVarNext">Line next →</button><span id="reviewVariationText"></span></div>
+  </div>
+
+  <div id="stageSquares" class="stage-col">
+    <h2 id="coordinatePrompt" class="stage-title"></h2>
+    <div id="coordinateBoard" class="coordinate-practice-board" aria-label="Coordinate practice board"></div>
+  </div>
+</main>
+
+<aside class="panel">
+  <section data-panel="play" class="play-panel">
+    <div id="coachTalk" class="coach-talk" data-mood="happy">
+      <svg class="face" viewBox="0 0 120 120" aria-hidden="true"><use href="#coachFace"/><g class="eyes"><circle cx="48" cy="66" r="5"/><circle cx="70" cy="66" r="5"/></g><path class="brow happy" d="M42 56q6-4 11 0M65 56q6-4 11 0"/><path class="brow worried" d="M41 57l12-5M77 57l-12-5"/><path class="mouth happy" d="M49 77q10 10 20 0"/><path class="mouth worried" d="M50 82q9-7 18 0"/><path class="mouth thinking" d="M52 80h13"/></svg>
+      <div class="bubble"><strong id="coachTalkTitle"></strong><p id="coachTalkText" aria-live="polite"></p><p id="gameHintText" aria-live="polite"></p><div id="coachTalkActions" class="controls"></div><button id="gameHintClear" class="quiet" hidden>Clear hint</button></div>
+    </div>
+    <details id="setup" class="setup" open><summary id="setupSummary">Choose your opponent</summary>
+      <div id="opponents" class="opponents" role="radiogroup" aria-label="Opponent"></div>
+      <div class="row"><span id="sideLabel">Play as</span><div id="sidePick" class="segmented" role="radiogroup" aria-labelledby="sideLabel"><button data-side="w" role="radio" aria-checked="true">White</button><button data-side="r" role="radio" aria-checked="false">Random</button><button data-side="b" role="radio" aria-checked="false">Black</button></div></div>
+      <select id="aiColor" hidden><option value="w">White</option><option value="b">Black</option></select>
+      <select id="aiDifficulty" hidden><option value="starter">Starter</option><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="strong">Strong</option><option value="hard">Hard</option><option value="max">Max</option></select>
+      <button id="aiStart" class="primary wide">Start game</button>
+      <button id="aiLocal" class="wide">Two players on this screen</button>
+      <p id="aiStatus" class="fine" aria-live="polite">Two-player mode</p>
+    </details>
+    <div class="game-box">
+      <p id="status" aria-live="polite"></p>
+      <p id="notice" aria-live="polite"></p>
+      <p id="openingName"></p>
+      <div id="history" aria-label="Moves"></div>
+      <div class="controls game-actions"><button id="restart">Restart</button><button id="copyPgn">Copy PGN</button></div>
+    </div>
+    <details><summary>Premoves</summary><p class="fine">Plan moves ahead. They play on your turn while they are still legal.</p><div class="controls"><label for="queueMode">Queue for</label><select id="queueMode"><option value="">Off</option><option value="w">Queue White</option><option value="b">Queue Black</option></select></div><div id="queues"></div></details>
+    <details id="networkBox" class="network"><summary>Play on two computers</summary><p id="connection">Start Host Chess.cmd to connect computers on the same network.</p><button id="createRoom">Create two-player room</button><div id="inviteRow" hidden><label for="invite">Invite link — open on the other computer</label><input id="invite" readonly><label for="addressChoice">Host network address</label><select id="addressChoice"></select><button id="copyInvite">Copy link</button></div><div id="networkReply" class="controls" hidden><button id="netAccept" class="primary">Accept</button><button id="netDecline">Decline</button></div></details>
+    <p class="fine credits">AI powered by Stockfish · <a href="engine/COPYING.txt">License</a> · <a href="engine/stockfish-source.zip">Source</a></p>
+  </section>
+
+  <section data-panel="learn" class="coach">
+    <div id="lessonLoadError" role="alert" hidden></div>
+    <section id="lessonPanel" class="lesson-panel" hidden><strong id="lessonTitle"></strong><p id="lessonTurn"></p><p id="lessonFeedback" aria-live="polite"></p><div class="controls"><button id="lessonBack">Back</button><button id="lessonNext" class="primary">Next move</button><button id="coachThink">Help me think</button><button id="lessonHint">Show hint</button></div><div class="controls"><button id="lessonReplay">Restart lesson</button><button id="coachAI">Continue vs AI</button><button id="lessonClose">End lesson</button></div></section>
+    <p id="coachGoal" class="learning-goal"></p>
+    <div class="lesson-browse">
+      <h2>Openings</h2>
+      <div class="controls filters"><label>Level<select id="coachLevel"><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></label><label>Side<select id="coachSide"><option value="">Both</option><option value="w">White</option><option value="b">Black</option></select></label><label>Show<select id="coachType"><option value="">All</option><option value="opening">Openings</option><option value="gambit">Gambits</option></select></label></div>
+      <div id="coachCatalog"></div>
+      <select id="coachOpening" hidden aria-label="Selected lesson"></select>
+      <div class="controls"><button id="coachDrill" class="primary">Drill my moves</button><button id="coachDemo">Walk through</button></div>
+      <p id="previewPosition"></p><p id="previewExplanation" aria-live="polite"></p>
+      <div id="coachInfo"></div>
+    </div>
+    <div id="coachLine"></div>
+    <div class="lesson-browse"><p id="coachMessage" aria-live="polite"></p><p id="coachProgress" class="fine"></p>
+      <details class="coach-reflection"><summary>Check your understanding</summary><div id="coachQuiz"></div><p id="coachQuizFeedback" aria-live="polite"></p></details>
+      <details class="coach-reflection"><summary>Chess words, explained simply</summary><p><strong>Develop:</strong> bring a piece into the game on a useful square.</p><p><strong>Center:</strong> d4, e4, d5, and e5 — useful squares for controlling the board.</p><p><strong>Tempo:</strong> a move’s worth of time. A threat can make your opponent spend time responding.</p><p><strong>Initiative:</strong> creating threats that make your opponent respond.</p><p><strong>Gambit:</strong> offering material to gain activity or control. It does not guarantee an attack.</p><p><strong>Compensation:</strong> useful advantages, such as active pieces, that may make up for sacrificed material.</p><p><strong>Pawn break:</strong> a pawn move that challenges the opponent’s pawn structure.</p><p><strong>O-O:</strong> kingside castling. <strong>N:</strong> knight, <strong>B:</strong> bishop, <strong>R:</strong> rook, <strong>Q:</strong> queen, <strong>K:</strong> king. <strong>x:</strong> capture. <strong>+:</strong> check.</p></details>
+      <p class="fine">Ranked by learning suitability, not engine strength. A drill teaches one sample line; opponents can choose other replies.</p></div>
+    <div hidden><button id="coachPrev">Back</button><button id="coachNext">Next</button><button id="coachHint">Hint</button><button id="coachEnd">End lesson</button></div>
+  </section>
+
+  <section data-panel="puzzles">
+    <h2>Puzzles</h2>
+    <div id="puzzleThemes" class="chips" role="radiogroup" aria-label="Puzzle type"></div>
+    <div id="puzzleTalk" class="note" aria-live="polite"><strong id="puzzleTitle"></strong><p id="puzzleText"></p></div>
+    <div id="puzzleScore" class="figures"></div>
+    <p class="fine">Every puzzle comes from a real engine game and has one clearly winning first move, checked by Stockfish.</p>
+  </section>
+
+  <section data-panel="review" class="game-review">
+    <h2>Game review</h2>
+    <p id="reviewProgress" aria-live="polite">Play or import a game, then review it to see where it turned.</p>
+    <div class="controls"><label for="reviewDepth">Analysis</label><select id="reviewDepth"><option value="quick">Quick</option><option value="standard" selected>Thorough</option><option value="deep">Deep</option></select><button id="reviewStart" class="primary">Review this game</button><button id="reviewStop" disabled>Stop</button></div>
+    <details id="importBox"><summary>Import a game from Chess.com or Lichess</summary><label for="pgnText">Paste the game’s PGN</label><textarea id="pgnText" rows="5" placeholder="1. e4 e5 2. Nf3 Nc6 3. Bc4 …"></textarea><div class="controls"><label for="pgnSide">I played</label><select id="pgnSide"><option value="w">White</option><option value="b">Black</option></select><button id="pgnLoad" class="primary">Load game</button></div><p id="pgnMessage" aria-live="polite"></p></details>
+    <p id="reviewHistoryNotice"></p>
+    <p id="reviewSummary" class="fine"></p>
+    <div id="reviewDetail"></div>
+    <svg id="reviewGraph" viewBox="0 0 600 140" role="img" aria-label="Game evaluation graph"></svg>
+    <div id="reviewMoves"></div>
+    <div class="controls"><button id="reviewExport" disabled>Save review</button><button id="reviewPractice" hidden>Practise your mistakes</button></div>
+    <details><summary>How are moves and brilliant sacrifices judged?</summary><p>Labels estimate evaluation lost against best play. Up to 0.30 pawns is Excellent, up to 0.70 Good, up to 1.40 Inaccuracy, up to 3.00 Mistake, and more is Blunder. Forced mates are handled separately. The graph shows White’s view, capped at ±6 pawns. These are this app’s heuristics, not an official chess rating or human accuracy score.</p><p>A brilliant sacrifice must offer a non-pawn piece with at least two points of net material at risk, stay within 0.25 pawns of the best move, retain at least a 0.50-pawn advantage against the best reply and each immediate accepting capture, and stand out from alternatives by at least 0.65 pawns. Every relevant search must reach depth 16. An evaluation already above +4 does not get this label unless the sacrifice is a distinct forced mate that the second-best line misses. Deeper searches can change the result; quieter or delayed sacrifices may not be recognized.</p></details>
+  </section>
+
+  <section data-panel="squares" class="coordinate-trainer">
+    <h2>Know your squares</h2>
+    <p id="coordinateFeedback" class="note" aria-live="polite"></p>
+    <div id="coordinateAnswer" class="controls" hidden><label for="coordinateFile">File</label><select id="coordinateFile"><option>a</option><option>b</option><option>c</option><option>d</option><option>e</option><option>f</option><option>g</option><option>h</option></select><label for="coordinateRank">Rank</label><select id="coordinateRank"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select><button id="coordinateSubmit" class="primary">Check my answer</button></div>
+    <p id="coordinateScore"></p>
+    <div class="controls"><button id="coordinateHint">Show me a hint</button><button id="coordinateNext">Next square</button><button id="coordinateReset">Start again</button></div>
+    <div class="controls"><label for="coordinateMode">Practice</label><select id="coordinateMode"><option value="find">Find a named square</option><option value="name">Name the highlighted square</option></select></div>
+    <div class="controls"><label for="coordinateSide">View</label><select id="coordinateSide"><option value="w">White’s side</option><option value="b">Black’s side</option></select></div>
+    <label class="check"><input id="coordinateLabels" type="checkbox" checked> Show square names</label>
+    <p class="fine">A letter names the column and a number names the row, so <strong>e4</strong> is column e, row 4. White starts on rows 1–2, Black on 7–8, and the names never change when you flip the board.</p>
+  </section>
+</aside>
+
+<section id="progressPage" class="progress-page"></section>
+</div>
+
+<dialog id="settingsDialog" aria-labelledby="settingsTitle"><h2 id="settingsTitle">Settings</h2>
+  <h3>Board</h3><div id="boardThemes" class="swatches" role="radiogroup" aria-label="Board colours"></div>
+  <div class="row"><span id="pieceLabel">Pieces</span><div id="pieceStyle" class="segmented" role="radiogroup" aria-labelledby="pieceLabel"><button data-pieces="carved" role="radio">Carved</button><button data-pieces="symbols" role="radio">Symbols</button></div></div>
+  <h3>Coach</h3>
+  <button id="liveToggle" class="switch" aria-pressed="true">Comment on my moves as I play</button>
+  <button id="evalToggle" class="switch" aria-pressed="true">Evaluation bar</button>
+  <button id="hintsToggle" class="switch" aria-pressed="false">Hints: Off</button>
+  <h3>Other</h3>
+  <button id="sound" class="switch" aria-pressed="true">Sound: On</button>
+  <label class="check"><input id="showSquareNames" type="checkbox"> Show the name of every square on the game board</label>
+  <p class="fine">Keys: ← → step through moves · H hint · T threats · U undo · F flip · 1–6 switch section</p>
+  <button id="closeSettings" class="primary wide">Done</button>
+</dialog>
+<dialog id="promotion"><p>Choose your promotion</p><div id="choices"></div></dialog>
+<dialog id="takeback" class="decision"><p id="takebackText"></p><button id="accept" class="primary">Accept takeback</button><button id="decline">Decline</button></dialog>
+<!--SCRIPTS-->
+</body></html>
