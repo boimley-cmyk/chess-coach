@@ -158,7 +158,7 @@
   else if(f.check){knock(audio,t+.15,f.to,.3);knock(audio,t+.245,f.to,.22);}
  }
  function playMove(before,move,promotion){try{
-  const f=facts(before,move,promotion);if(arcade[pack()])globalThis.arcadeEffect?.(f,pack());
+  const f=facts(before,move,promotion);globalThis.arcadeEffect?.(f,arcade[pack()]?pack():'');
   if(enabled&&context?.state==='running')schedule(context,context.currentTime+.005,f);
  }catch(error){console.warn('Sound skipped',error);}}
  // A short sample for the settings page: a quiet move, then a capture.

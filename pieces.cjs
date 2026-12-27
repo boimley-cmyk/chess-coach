@@ -27,6 +27,19 @@ const uri = svg => `url("data:image/svg+xml,${svg.replace(/"/g, "'").replace(/[<
 function pieceCss() {
   let css = '';
   for (const side of ['w', 'b']) for (const type of Object.keys(shapes)) css += `:root{--pc-${side}${type}:${uri(pieceSvg(side, type))}}.pc-${side}${type}{--art:var(--pc-${side}${type})}\n`;
+  // Eyes sit on top of the art, so they can blink and look around. The knight is side-on and shows one.
+  // The pictures are written out in full instead of through variables, which is much quicker for a phone to redraw.
+  const eye = { p: [50, 29, 34], r: [50, 34, 38], n: [39, 35, 19], b: [50, 45, 34], q: [50, 46, 38], k: [50, 43, 38] };
+  const seen = ':is(.square .piece,.preview-square,.moving-piece,.opponent .pc,.strip-face)';
+  const art = (one, draw) => uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${one ? 22 : 44} 24">${(one ? [11] : [11, 33]).map(draw).join('')}</svg>`);
+  for (const type of Object.keys(shapes)) {
+    const [x, y, wide] = eye[type], names = `${seen}:is(.pc-w${type},.pc-b${type})`;
+    css += `${names}::before,${names}::after{content:"";left:${2 + .96 * x}%;top:${2 + .96 * y}%;width:${wide}%;aspect-ratio:${type === 'n' ? '22/24' : '44/24'}}\n`;
+  }
+  for (const side of ['w', 'b']) for (const one of [true, false]) {
+    const names = seen + (one ? `.pc-${side}n` : `:is(${['p', 'r', 'b', 'q', 'k'].map(t => `.pc-${side}${t}`).join()})`), line = side === 'w' ? '#3a2a22' : '#0e0b14', smile = side === 'w' ? '#3a2a22' : '#fff3da';
+    css += `${names}::before{background-image:${art(one, cx => `<ellipse cx="${cx}" cy="12" rx="8.500" ry="10" fill="#fff" stroke="${line}" stroke-width="2.400"/>`)}}\n${names}::after{background-image:${art(one, cx => `<circle cx="${cx}" cy="12" r="5" fill="#17131f"/><circle cx="${cx + 1.6}" cy="10" r="1.700" fill="#fff"/>`)}}\n${names}.glad::before{background-image:${art(one, cx => `<path d="M${cx - 7} 16q7-13 14 0" fill="none" stroke="${smile}" stroke-width="4" stroke-linecap="round"/>`)}}\n`;
+  }
   return css;
 }
 module.exports = { pieceSvg, pieceCss };
