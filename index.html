@@ -70,6 +70,10 @@ svg use{pointer-events:none}.rail svg,.tools svg{width:24px;height:24px;fill:non
 .progress-page{display:none;grid-column:2/-1;overflow:auto}[data-view=progress] .progress-page{display:block}[data-view=progress] :is(.stage,.panel){display:none}
 [data-lesson=on] .lesson-browse,body:not([data-lesson=on]) :is(#coachGoal,#coachLine){display:none}
 
+.game-top{display:none;flex-direction:column;gap:6px;margin-top:10px}[data-view=play] .game-top{display:flex}
+.game-top button{width:56px;height:auto;min-height:52px;padding:5px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;line-height:1.1;color:var(--soft)}.game-top svg{width:22px;height:22px;stroke-linejoin:round}.game-top button.primary{background:var(--hot);color:var(--hot-ink)}.game-top button:disabled{transition:opacity 0s .8s}
+#newGameDialog :is(summary,#aiStatus){display:none}
+
 /* Boards */
 .board,.preview-board,.coordinate-practice-board,.lesson-thumb{display:grid;grid-template:repeat(8,minmax(0,1fr))/repeat(8,minmax(0,1fr));width:100%;aspect-ratio:1;position:relative;container-type:inline-size;border-radius:8px;overflow:hidden}
 .board,.preview-board,.coordinate-practice-board{box-shadow:0 0 0 5px var(--frame,#072024),0 18px 40px #0006}
@@ -175,6 +179,7 @@ body:not([data-life=calm]):is([data-board=marble],[data-board=glass],[data-board
 @media(max-width:860px),(max-width:1000px) and (max-height:500px) and (orientation:landscape){
 html,body{overflow:hidden;overscroll-behavior:none;height:var(--screen)}body{-webkit-tap-highlight-color:transparent}button,.rail,.player-strip,.tools{user-select:none;-webkit-user-select:none}
 .topbar{height:44px;flex-direction:row;align-items:center;padding:0 8px}.topbar strong{display:block}
+.game-top{flex-direction:row;margin:0 0 0 auto}.game-top button{width:auto;min-height:36px;flex-direction:row;gap:6px;padding:4px 12px;font-size:14px;font-weight:600;background:var(--raise);color:var(--ink)}.game-top svg{width:17px;height:17px}
 button,.square,.pc{-webkit-touch-callout:none}button{touch-action:manipulation}select,input,textarea{font-size:16px!important}.filters select{padding:8px 6px}
 .app{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr);height:var(--screen);padding-top:var(--top)}
 .stage{grid-row:2;padding:2px 12px 8px;overflow:visible}.stage-col{width:clamp(min(100%,250px),calc(var(--room) - 370px),min(100%,620px))}
@@ -194,7 +199,7 @@ body[data-view=play]:not(.in-game) .panel,body[data-view=review]:not([data-revie
 dialog{padding:20px;max-height:calc(100dvh - 2*max(var(--top),var(--bottom)) - 20px)}}
 /* Phone on its side: menu button left, board in the middle, coach right */
 @media(max-width:1000px) and (max-height:500px) and (orientation:landscape){
-.app{grid-template:minmax(0,1fr)/52px auto minmax(0,1fr);padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}.topbar{padding:4px;height:auto;flex-direction:column}.topbar strong,.rail h1{display:none}.rail button{padding:6px 14px;font-size:16px;min-height:44px}
+.app{grid-template:minmax(0,1fr)/52px auto minmax(0,1fr);padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}.topbar{padding:4px;height:auto;flex-direction:column}.topbar strong,.rail h1,.game-top span{display:none}.game-top{flex-direction:column;margin:6px 0 0}.game-top button{width:44px;height:40px;padding:0;justify-content:center}.rail button{padding:6px 14px;font-size:16px;min-height:44px}
 .stage{grid-area:1/2;padding:4px 10px;overflow:auto}.stage-col,[data-view=learn]:not([data-lesson=on]) .stage-col{width:calc(100dvh - 126px);min-width:0}.player-strip{height:30px}.strip-face{width:24px;height:24px}#stageGame .tools button{padding:4px 7px;min-height:36px}
 .panel{grid-area:1/3;border-radius:0}.progress-page{grid-area:1/2/2/4}body[data-view=play]:not(.in-game) .panel,body[data-view=review]:not([data-reviewed]) .panel{grid-area:1/2/2/4}}
 @media(max-width:380px){.opponents,#coachCatalog{grid-template-columns:minmax(0,1fr)}}
@@ -213,6 +218,7 @@ dialog{padding:20px;max-height:calc(100dvh - 2*max(var(--top),var(--bottom)) - 2
   <symbol id="i-squares" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM12 4v16M4 12h16"/></symbol>
   <symbol id="i-progress" viewBox="0 0 24 24"><path d="M7.500 4h9v6a4.500 4.500 0 0 1-9 0zM7.500 5.500h-4c0 3.500 1.500 5 4 5M16.500 5.500h4c0 3.500-1.500 5-4 5M12 14.500v3M8 20.500h8c0-2-1.500-3-4-3s-4 1-4 3z"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 5h12l-3 4 3 4H6"/></symbol><symbol id="i-new" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-forward" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
   <symbol id="i-live" viewBox="0 0 24 24"><path d="M6 5l7 7-7 7M17.500 5v14"/></symbol>
@@ -223,7 +229,7 @@ dialog{padding:20px;max-height:calc(100dvh - 2*max(var(--top),var(--bottom)) - 2
   <symbol id="coachFace" viewBox="0 0 120 120"><path d="M24 14h20v12h10V14h12v12h10V14h20v30l-10 11H34L24 44z" fill="#fff3da"/><path d="M34 52h52l5 48H29z" fill="#fff3da"/><path d="M76 14h20v30l-10 11 5 45H74z" fill="#e9cda0"/><path d="M27 94h66c5 0 9 4 9 10v4H18v-4c0-6 4-10 9-10z" fill="#ffd166"/><path d="M76 94h17c5 0 9 4 9 10v4H78z" fill="#d9a53c"/></symbol>
 </svg>
 <div class="app">
-<header class="topbar"><button id="menuOpen" aria-label="Open menu" aria-expanded="false" aria-controls="rail"><svg aria-hidden="true"><use href="#i-menu"/></svg></button><strong id="menuTitle">Play</strong></header>
+<header class="topbar"><button id="menuOpen" aria-label="Open menu" aria-expanded="false" aria-controls="rail"><svg aria-hidden="true"><use href="#i-menu"/></svg></button><strong id="menuTitle">Play</strong><div id="gameTop" class="game-top"><button id="newGame" aria-label="New game" title="New game"><svg aria-hidden="true"><use href="#i-new"/></svg><span>New game</span></button></div></header>
 <div id="menuShade" class="menu-shade"></div>
 <nav id="rail" class="rail" aria-label="Main">
   <h1><span class="brand-mark pc pc-wn" aria-hidden="true"></span>Chess Coach</h1>
@@ -369,6 +375,7 @@ dialog{padding:20px;max-height:calc(100dvh - 2*max(var(--top),var(--bottom)) - 2
 <section id="progressPage" class="progress-page"></section>
 </div>
 
+<dialog id="newGameDialog" aria-labelledby="newGameTitle"><h2 id="newGameTitle">New game</h2><p id="newGameNote" class="fine">This replaces the game you’re playing now.</p><button id="newGameCancel" class="wide">Go back</button></dialog>
 <dialog id="settingsDialog" aria-labelledby="settingsTitle"><h2 id="settingsTitle">Settings</h2>
   <h3>Board</h3><div id="boardThemes" class="swatches" role="radiogroup" aria-label="Board"></div>
   <div class="row"><span id="pieceLabel">Pieces</span><div id="pieceStyle" class="segmented" role="radiogroup" aria-labelledby="pieceLabel"><button data-pieces="carved" role="radio">Carved</button><button data-pieces="symbols" role="radio">Symbols</button></div></div>
@@ -1041,6 +1048,15 @@ const startAI=$('aiStart').onclick,startLocal=$('aiLocal').onclick;
 $('aiStart').onclick=()=>{$('aiColor').value=sideChoice==='r'?(Math.random()<.5?'w':'b'):sideChoice;startAI();if(aiMode){$('setup').open=false;topOfPanel();if(currentView!=='play')showView('play');}};
 $('aiLocal').onclick=()=>{startLocal();notice='';$('setup').open=false;localTable=true;topOfPanel();render();};
 let localTable=false;
+// Resign and New game stay at the top of the screen. New game borrows the opponent picker from the panel while it is open.
+$('gameTop').prepend($('resign'));$('resign').title='Resign';$('resign').setAttribute('aria-label','Resign');$('resign').innerHTML='<svg aria-hidden="true"><use href="#i-flag"/></svg><span>Resign</span>';
+{
+  const box=$('newGameDialog'),setup=$('setup'),after=setup.nextElementSibling;
+  $('newGame').onclick=()=>{if(net){$('restart').onclick();return;}$('newGameNote').hidden=!moves.length||!!result();setup.open=true;$('newGameCancel').before(setup);box.showModal();box.scrollTop=0;};
+  $('newGameCancel').onclick=()=>box.close();box.onclick=e=>{if(e.target===box)box.close();};
+  box.addEventListener('close',()=>{after.before(setup);setup.open=false;});
+  for(const [id,started] of [['aiStart',()=>aiMode],['aiLocal',()=>localTable]]){const go=$(id).onclick;$(id).onclick=()=>{go();if(box.open&&started())box.close();};}
+}
 
 /* ---------- Coach's voice ---------- */
 function talk(mood,title,text,{badge=null,actions=[]}={}){
@@ -1197,6 +1213,7 @@ function watchResult(){
   if(!moves.length&&!state.resigned)return;
   const won=mine&&winner===mine;
   talk(!mine||won||!winner?'happy':'thinking',won?'You won!':!winner?'A draw.':mine?'Tough one.':(winner==='w'?'White':'Black')+' wins.',won?'Well played. Review it to see which moves made the difference.':'Review the game and I’ll show you the moments that decided it.');
+  if(state.resigned&&life.alive())life.finale($('board'));
   if((won||!mine&&winner)&&moves.length)confetti();
 }
 function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const layer=make('div','confetti');for(let i=0;i<36;i++){const bit=make('i');bit.style.cssText=`left:${Math.random()*100}%;background:${['#ff7a59','#ffd166','#fff3da','#a6d866'][i%4]};animation-delay:${Math.random()*.9}s`;layer.append(bit);}document.body.append(layer);setTimeout(()=>layer.remove(),3600);}
@@ -1360,6 +1377,7 @@ const appRender=render;render=function(){
   $('setupSummary').textContent=inGame?'Start a new game':'Choose your opponent';
   $('dangerToggle').setAttribute('aria-pressed',String(dangerOn));$('copyPgn').disabled=!moves.length;$('restart').textContent=result()?'Play again':'Restart';$('aiStatus').hidden=$('aiStatus').textContent==='Two-player mode';
   for(const b of document.querySelectorAll('#coachCatalog .lesson-card'))b.dataset.lesson===$('coachOpening').value?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current');
+  $('gameTop').hidden=!inGame||!!coach;$('resign').hidden=!!result();$('newGame').classList.toggle('primary',!!result());$('newGame').disabled=!!net&&$('restart').disabled;
   renderStrips();renderOpeningName();renderEval();
   if(dangerOn&&!queueMode){const position=hintPosition();for(const i of loosePieces(position,net?net.color:aiMode?aiHuman:position.turn))document.querySelector('#board [data-square="'+i+'"]').classList.add('danger');}
   if(arrows.length&&arrowKey===hintKey())$('board').append(arrowSvg(arrows,flipped));else arrows=[];

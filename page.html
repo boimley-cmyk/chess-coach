@@ -19,6 +19,7 @@
   <symbol id="i-squares" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM12 4v16M4 12h16"/></symbol>
   <symbol id="i-progress" viewBox="0 0 24 24"><path d="M7.500 4h9v6a4.500 4.500 0 0 1-9 0zM7.500 5.500h-4c0 3.500 1.500 5 4 5M16.500 5.500h4c0 3.500-1.500 5-4 5M12 14.500v3M8 20.500h8c0-2-1.500-3-4-3s-4 1-4 3z"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 5h12l-3 4 3 4H6"/></symbol><symbol id="i-new" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-forward" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
   <symbol id="i-live" viewBox="0 0 24 24"><path d="M6 5l7 7-7 7M17.500 5v14"/></symbol>
@@ -29,7 +30,7 @@
   <symbol id="coachFace" viewBox="0 0 120 120"><path d="M24 14h20v12h10V14h12v12h10V14h20v30l-10 11H34L24 44z" fill="#fff3da"/><path d="M34 52h52l5 48H29z" fill="#fff3da"/><path d="M76 14h20v30l-10 11 5 45H74z" fill="#e9cda0"/><path d="M27 94h66c5 0 9 4 9 10v4H18v-4c0-6 4-10 9-10z" fill="#ffd166"/><path d="M76 94h17c5 0 9 4 9 10v4H78z" fill="#d9a53c"/></symbol>
 </svg>
 <div class="app">
-<header class="topbar"><button id="menuOpen" aria-label="Open menu" aria-expanded="false" aria-controls="rail"><svg aria-hidden="true"><use href="#i-menu"/></svg></button><strong id="menuTitle">Play</strong></header>
+<header class="topbar"><button id="menuOpen" aria-label="Open menu" aria-expanded="false" aria-controls="rail"><svg aria-hidden="true"><use href="#i-menu"/></svg></button><strong id="menuTitle">Play</strong><div id="gameTop" class="game-top"><button id="newGame" aria-label="New game" title="New game"><svg aria-hidden="true"><use href="#i-new"/></svg><span>New game</span></button></div></header>
 <div id="menuShade" class="menu-shade"></div>
 <nav id="rail" class="rail" aria-label="Main">
   <h1><span class="brand-mark pc pc-wn" aria-hidden="true"></span>Chess Coach</h1>
@@ -175,6 +176,7 @@
 <section id="progressPage" class="progress-page"></section>
 </div>
 
+<dialog id="newGameDialog" aria-labelledby="newGameTitle"><h2 id="newGameTitle">New game</h2><p id="newGameNote" class="fine">This replaces the game you’re playing now.</p><button id="newGameCancel" class="wide">Go back</button></dialog>
 <dialog id="settingsDialog" aria-labelledby="settingsTitle"><h2 id="settingsTitle">Settings</h2>
   <h3>Board</h3><div id="boardThemes" class="swatches" role="radiogroup" aria-label="Board"></div>
   <div class="row"><span id="pieceLabel">Pieces</span><div id="pieceStyle" class="segmented" role="radiogroup" aria-labelledby="pieceLabel"><button data-pieces="carved" role="radio">Carved</button><button data-pieces="symbols" role="radio">Symbols</button></div></div>

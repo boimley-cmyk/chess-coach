@@ -69,6 +69,15 @@ const startAI=$('aiStart').onclick,startLocal=$('aiLocal').onclick;
 $('aiStart').onclick=()=>{$('aiColor').value=sideChoice==='r'?(Math.random()<.5?'w':'b'):sideChoice;startAI();if(aiMode){$('setup').open=false;topOfPanel();if(currentView!=='play')showView('play');}};
 $('aiLocal').onclick=()=>{startLocal();notice='';$('setup').open=false;localTable=true;topOfPanel();render();};
 let localTable=false;
+// Resign and New game stay at the top of the screen. New game borrows the opponent picker from the panel while it is open.
+$('gameTop').prepend($('resign'));$('resign').title='Resign';$('resign').setAttribute('aria-label','Resign');$('resign').innerHTML='<svg aria-hidden="true"><use href="#i-flag"/></svg><span>Resign</span>';
+{
+  const box=$('newGameDialog'),setup=$('setup'),after=setup.nextElementSibling;
+  $('newGame').onclick=()=>{if(net){$('restart').onclick();return;}$('newGameNote').hidden=!moves.length||!!result();setup.open=true;$('newGameCancel').before(setup);box.showModal();box.scrollTop=0;};
+  $('newGameCancel').onclick=()=>box.close();box.onclick=e=>{if(e.target===box)box.close();};
+  box.addEventListener('close',()=>{after.before(setup);setup.open=false;});
+  for(const [id,started] of [['aiStart',()=>aiMode],['aiLocal',()=>localTable]]){const go=$(id).onclick;$(id).onclick=()=>{go();if(box.open&&started())box.close();};}
+}
 
 /* ---------- Coach's voice ---------- */
 function talk(mood,title,text,{badge=null,actions=[]}={}){
@@ -225,6 +234,7 @@ function watchResult(){
   if(!moves.length&&!state.resigned)return;
   const won=mine&&winner===mine;
   talk(!mine||won||!winner?'happy':'thinking',won?'You won!':!winner?'A draw.':mine?'Tough one.':(winner==='w'?'White':'Black')+' wins.',won?'Well played. Review it to see which moves made the difference.':'Review the game and I’ll show you the moments that decided it.');
+  if(state.resigned&&life.alive())life.finale($('board'));
   if((won||!mine&&winner)&&moves.length)confetti();
 }
 function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const layer=make('div','confetti');for(let i=0;i<36;i++){const bit=make('i');bit.style.cssText=`left:${Math.random()*100}%;background:${['#ff7a59','#ffd166','#fff3da','#a6d866'][i%4]};animation-delay:${Math.random()*.9}s`;layer.append(bit);}document.body.append(layer);setTimeout(()=>layer.remove(),3600);}
@@ -388,6 +398,7 @@ const appRender=render;render=function(){
   $('setupSummary').textContent=inGame?'Start a new game':'Choose your opponent';
   $('dangerToggle').setAttribute('aria-pressed',String(dangerOn));$('copyPgn').disabled=!moves.length;$('restart').textContent=result()?'Play again':'Restart';$('aiStatus').hidden=$('aiStatus').textContent==='Two-player mode';
   for(const b of document.querySelectorAll('#coachCatalog .lesson-card'))b.dataset.lesson===$('coachOpening').value?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current');
+  $('gameTop').hidden=!inGame||!!coach;$('resign').hidden=!!result();$('newGame').classList.toggle('primary',!!result());$('newGame').disabled=!!net&&$('restart').disabled;
   renderStrips();renderOpeningName();renderEval();
   if(dangerOn&&!queueMode){const position=hintPosition();for(const i of loosePieces(position,net?net.color:aiMode?aiHuman:position.turn))document.querySelector('#board [data-square="'+i+'"]').classList.add('danger');}
   if(arrows.length&&arrowKey===hintKey())$('board').append(arrowSvg(arrows,flipped));else arrows=[];
