@@ -11,11 +11,12 @@ function pickRadio(group,match){for(const b of group.querySelectorAll('[role=rad
 /* ---------- Navigation ---------- */
 const views=['play','learn','puzzles','review','squares','progress'];
 let currentView='play';
+const topOfPanel=()=>{document.querySelector('.panel').scrollTop=0;};
 function showView(view){
   if(!views.includes(view))return;
   currentView=view;document.body.dataset.view=view;
   for(const b of document.querySelectorAll('.rail [data-go]'))b.dataset.go===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
-  document.querySelector('.panel').scrollTop=0;
+  $('menuTitle').textContent=document.querySelector('.rail [data-go="'+view+'"]').textContent.trim();topOfPanel();
   if(view!=='learn')leaveLesson();
   if(view!=='learn'&&previewPlaying){previewStop();renderOpeningPreview();}
   if(view==='puzzles'&&!puzzle)nextPuzzle();
@@ -24,7 +25,25 @@ function showView(view){
 }
 // Lessons borrow the game board, so leaving the section gives the player their game back.
 function leaveLesson(){if(!coach)return;if(busy){setTimeout(()=>{if(currentView!=='learn')leaveLesson();},120);return;}coachExit();}
-for(const b of document.querySelectorAll('.rail [data-go]'))b.onclick=()=>{showView(b.dataset.go);if(matchMedia('(max-width:860px)').matches)scrollTo(0,0);};
+// In the installed app, the phone's back button returns to Play before it closes the app.
+const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function goTo(view){
+  if(installed()){if(view==='play'&&history.state?.section){history.back();return;}if(view!=='play')history[history.state?.section?'replaceState':'pushState']({section:view},'');}
+  showView(view);
+}
+addEventListener('popstate',e=>{if(installed())showView(e.state?.section||'play');});
+for(const b of document.querySelectorAll('.rail [data-go]'))b.onclick=()=>goTo(b.dataset.go);
+// The sections sit in a drawer behind the menu button.
+function setMenu(open){
+  const had=$('rail').contains(document.activeElement);
+  document.body.classList.toggle('menu-open',open);$('menuOpen').setAttribute('aria-expanded',String(open));
+  for(const part of document.querySelectorAll('.topbar,.stage,.panel,.progress-page'))part.inert=open;
+  if(open)$('rail').querySelector('[aria-current]')?.focus({preventScroll:true});else if(had)$('menuOpen').focus({preventScroll:true});
+}
+const closeMenu=()=>{if(document.body.classList.contains('menu-open'))setMenu(false);};
+$('menuOpen').onclick=()=>setMenu(true);$('menuShade').onclick=closeMenu;$('rail').addEventListener('click',e=>{if(e.target.closest('button'))closeMenu();},true);
+addEventListener('resize',closeMenu);addEventListener('popstate',closeMenu);addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu();});
+let menuSwipe=null;$('rail').addEventListener('touchstart',e=>{menuSwipe=e.touches[0].clientX;},{passive:true});$('rail').addEventListener('touchend',e=>{if(menuSwipe!==null&&e.changedTouches[0].clientX-menuSwipe<-60)closeMenu();menuSwipe=null;},{passive:true});
 
 /* ---------- Opponents and new games ---------- */
 const opponents=[
@@ -47,8 +66,8 @@ function showSide(){pickRadio($('sidePick'),b=>b.dataset.side===sideChoice);}
 for(const b of $('sidePick').children)b.onclick=()=>{sideChoice=b.dataset.side;save('chess-side',sideChoice);showSide();};
 $('aiDifficulty').value=opponentFor(load('chess-level','easy')).level;showOpponent();showSide();
 const startAI=$('aiStart').onclick,startLocal=$('aiLocal').onclick;
-$('aiStart').onclick=()=>{$('aiColor').value=sideChoice==='r'?(Math.random()<.5?'w':'b'):sideChoice;startAI();if(aiMode){$('setup').open=false;if(currentView!=='play')showView('play');}};
-$('aiLocal').onclick=()=>{startLocal();notice='';$('setup').open=false;localTable=true;render();};
+$('aiStart').onclick=()=>{$('aiColor').value=sideChoice==='r'?(Math.random()<.5?'w':'b'):sideChoice;startAI();if(aiMode){$('setup').open=false;topOfPanel();if(currentView!=='play')showView('play');}};
+$('aiLocal').onclick=()=>{startLocal();notice='';$('setup').open=false;localTable=true;topOfPanel();render();};
 let localTable=false;
 
 /* ---------- Coach's voice ---------- */
@@ -107,7 +126,7 @@ function showLive(){
   const uci=currentReviewUci();let k=uci.length-1;if(aiMode&&k>=0&&snapshots[k].state.turn!==aiHuman)k--;
   const key=uci.slice(0,k+1).join(' '),row=k>=0&&liveOn?liveJudged.get(key):null;
   if(row&&spokenFor!==key&&!result()){
-    spokenFor=key;const [mood,title,text]=judgement(row),slip=['Inaccuracy','Mistake','Blunder','Missed mate'].includes(row.label),actions=[];
+    spokenFor=key;const [mood,title,text]=judgement(row),slip=['Inaccuracy','Mistake','Blunder','Missed mate'].includes(row.label),actions=[];if(slip&&currentView==='play')topOfPanel();
     if(slip){
       if(row.played.pv[1]&&row.label!=='Inaccuracy')actions.push(['Show why',()=>{jumpToMove(row.k+1);const m=reviewUciMove(row.after,row.played.pv[1]);showArrows([{...m,color:'#ff4d5e'}]);render();}]);
       actions.push(['Better move',()=>{jumpToMove(row.k);const m=reviewUciMove(row.before,row.best.pv[0]);showArrows([{...m,color:'#7ed957'}]);render();}]);
@@ -312,6 +331,26 @@ document.addEventListener('keydown',e=>{
   const target={h:currentView==='puzzles'?'puzzleHint':'gameHintAsk',t:'dangerToggle',u:'undo',f:'flip'}[e.key.toLowerCase()];
   if(target&&!$(target).disabled&&$(target).offsetParent)$(target).click();
 });
+
+/* ---------- Installed app: install prompt, offline copy, updates ---------- */
+let installPrompt=null;
+const appleTouch=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+function showInstall(){
+  const can=!!installPrompt||appleTouch&&location.protocol==='https:';$('installCard').hidden=installed()||!can||load('chess-install-later',false);
+  $('installApp').hidden=!installPrompt;$('installText').textContent=installPrompt?'Install Chess Coach for full screen and offline play.':'To install: tap Share in Safari (it may be under •••), then Add to Home Screen.';
+}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;showInstall();});
+addEventListener('appinstalled',()=>{installPrompt=null;showInstall();});
+$('installApp').onclick=async()=>{const prompt=installPrompt;installPrompt=null;await prompt?.prompt();showInstall();};
+$('installLater').onclick=()=>{save('chess-install-later',true);showInstall();};
+$('updateReady').onclick=()=>location.reload();
+// The local servers always send fresh files, so only the online copy keeps an offline version.
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname.endsWith('.localhost'))){
+  const hadVersion=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadVersion)$('updateReady').hidden=false;});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{});})).catch(()=>{});
+}
+showInstall();
 
 /* ---------- Tie it to the render chain ---------- */
 let greetedFor='';

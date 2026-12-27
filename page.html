@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b3036">
-<title>Local Chess</title>
+<title>Chess Coach</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Chess Coach"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 /*STYLES*/
 </style>
@@ -16,7 +18,7 @@
   <symbol id="i-review" viewBox="0 0 24 24"><path d="M3.500 20.500h17M4 15.500l4.500-5 4 3.500 7-9M15 5h4.500v4.500"/></symbol>
   <symbol id="i-squares" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM12 4v16M4 12h16"/></symbol>
   <symbol id="i-progress" viewBox="0 0 24 24"><path d="M7.500 4h9v6a4.500 4.500 0 0 1-9 0zM7.500 5.500h-4c0 3.500 1.500 5 4 5M16.500 5.500h4c0 3.500-1.500 5-4 5M12 14.500v3M8 20.500h8c0-2-1.500-3-4-3s-4 1-4 3z"/></symbol>
-  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-forward" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
   <symbol id="i-live" viewBox="0 0 24 24"><path d="M6 5l7 7-7 7M17.500 5v14"/></symbol>
@@ -27,8 +29,10 @@
   <symbol id="coachFace" viewBox="0 0 120 120"><path d="M24 14h20v12h10V14h12v12h10V14h20v30l-10 11H34L24 44z" fill="#fff3da"/><path d="M34 52h52l5 48H29z" fill="#fff3da"/><path d="M76 14h20v30l-10 11 5 45H74z" fill="#e9cda0"/><path d="M27 94h66c5 0 9 4 9 10v4H18v-4c0-6 4-10 9-10z" fill="#ffd166"/><path d="M76 94h17c5 0 9 4 9 10v4H78z" fill="#d9a53c"/></symbol>
 </svg>
 <div class="app">
-<nav class="rail" aria-label="Main">
-  <h1><span class="brand-mark pc pc-wn" aria-hidden="true"></span>Local Chess</h1>
+<header class="topbar"><button id="menuOpen" aria-label="Open menu" aria-expanded="false" aria-controls="rail"><svg aria-hidden="true"><use href="#i-menu"/></svg></button><strong id="menuTitle">Play</strong></header>
+<div id="menuShade" class="menu-shade"></div>
+<nav id="rail" class="rail" aria-label="Main">
+  <h1><span class="brand-mark pc pc-wn" aria-hidden="true"></span>Chess Coach</h1>
   <button data-go="play" aria-current="page"><svg><use href="#i-play"/></svg>Play</button>
   <button data-go="learn"><svg><use href="#i-learn"/></svg>Openings</button>
   <button data-go="puzzles"><svg><use href="#i-puzzles"/></svg>Puzzles</button>
@@ -90,6 +94,7 @@
       <svg class="face" viewBox="0 0 120 120" aria-hidden="true"><use href="#coachFace"/><g class="eyes"><circle cx="48" cy="66" r="5"/><circle cx="70" cy="66" r="5"/></g><path class="brow happy" d="M42 56q6-4 11 0M65 56q6-4 11 0"/><path class="brow worried" d="M41 57l12-5M77 57l-12-5"/><path class="mouth happy" d="M49 77q10 10 20 0"/><path class="mouth worried" d="M50 82q9-7 18 0"/><path class="mouth thinking" d="M52 80h13"/></svg>
       <div class="bubble"><strong id="coachTalkTitle"></strong><p id="coachTalkText" aria-live="polite"></p><p id="gameHintText" aria-live="polite"></p><div id="coachTalkActions" class="controls"></div><button id="gameHintClear" class="quiet" hidden>Clear hint</button></div>
     </div>
+    <div id="installCard" class="install-card" hidden><span class="pc pc-wn" aria-hidden="true"></span><p id="installText"></p><button id="installApp" class="primary">Install</button><button id="installLater" class="quiet">Not now</button></div>
     <details id="setup" class="setup" open><summary id="setupSummary">Choose your opponent</summary>
       <div id="opponents" class="opponents" role="radiogroup" aria-label="Opponent"></div>
       <div class="row"><span id="sideLabel">Play as</span><div id="sidePick" class="segmented" role="radiogroup" aria-labelledby="sideLabel"><button data-side="w" role="radio" aria-checked="true">White</button><button data-side="r" role="radio" aria-checked="false">Random</button><button data-side="b" role="radio" aria-checked="false">Black</button></div></div>
@@ -120,7 +125,7 @@
       <div class="controls filters"><label>Level<select id="coachLevel"><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></label><label>Side<select id="coachSide"><option value="">Both</option><option value="w">White</option><option value="b">Black</option></select></label><label>Show<select id="coachType"><option value="">All</option><option value="opening">Openings</option><option value="gambit">Gambits</option></select></label></div>
       <div id="coachCatalog"></div>
       <select id="coachOpening" hidden aria-label="Selected lesson"></select>
-      <div class="controls"><button id="coachDrill" class="primary">Drill my moves</button><button id="coachDemo">Walk through</button></div>
+      <div class="controls lesson-start"><button id="coachDrill" class="primary">Drill my moves</button><button id="coachDemo">Walk through</button></div>
       <p id="previewPosition"></p><p id="previewExplanation" aria-live="polite"></p>
       <div id="coachInfo"></div>
     </div>
@@ -180,9 +185,10 @@
   <h3>Other</h3>
   <button id="sound" class="switch" aria-pressed="true">Sound: On</button>
   <label class="check"><input id="showSquareNames" type="checkbox"> Show the name of every square on the game board</label>
-  <p class="fine">Keys: ← → step through moves · H hint · T threats · U undo · F flip · 1–6 switch section</p>
+  <p class="fine keys">Keys: ← → step through moves · H hint · T threats · U undo · F flip · 1–6 switch section</p>
   <button id="closeSettings" class="primary wide">Done</button>
 </dialog>
+<button id="updateReady" class="toast" hidden>A new version is ready. Tap to update.</button>
 <dialog id="promotion"><p>Choose your promotion</p><div id="choices"></div></dialog>
 <dialog id="takeback" class="decision"><p id="takebackText"></p><button id="accept" class="primary">Accept takeback</button><button id="decline">Decline</button></dialog>
 <!--SCRIPTS-->

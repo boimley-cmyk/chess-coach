@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b3036">
-<title>Local Chess</title>
+<title>Chess Coach</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Chess Coach"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 :root{--pc-wp:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' gradientUnits='userSpaceOnUse' x1='22' y1='20' x2='80' y2='44'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.45' stop-color='%23fbf1dd'/%3E%3Cstop offset='1' stop-color='%23d9bf97'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cellipse cx='51' cy='92' rx='33' ry='4.500' opacity='.22'/%3E%3Cg fill='url(%23g)' stroke='%233a2a22' stroke-width='3.400' stroke-linejoin='round'%3E%3Cpath d='M42 47h16c0 13 5 22 13 30H29c8-8 13-17 13-30z'/%3E%3Cpath d='M36 41h28a4 4 0 0 1 0 8H36a4 4 0 0 1 0-8z'/%3E%3Cpath d='M50 13a15 15 0 1 1 0 30 15 15 0 0 1 0-30z'/%3E%3Cpath d='M22 91h56a4 4 0 0 0 4-4c0-7-5-10-11-11H29c-6 1-11 4-11 11a4 4 0 0 0 4 4z'/%3E%3C/g%3E%3Cg fill='none' stroke='%233a2a22' stroke-width='2.600' stroke-linecap='round' opacity='.85'%3E%3C/g%3E%3C/svg%3E")}.pc-wp{--art:var(--pc-wp)}
 :root{--pc-wr:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' gradientUnits='userSpaceOnUse' x1='22' y1='20' x2='80' y2='44'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='.45' stop-color='%23fbf1dd'/%3E%3Cstop offset='1' stop-color='%23d9bf97'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cellipse cx='51' cy='92' rx='33' ry='4.500' opacity='.22'/%3E%3Cg fill='url(%23g)' stroke='%233a2a22' stroke-width='3.400' stroke-linejoin='round'%3E%3Cpath d='M36 42h28l5 35H31z'/%3E%3Cpath d='M26 15h12v8h7v-8h10v8h7v-8h12v20l-8 9H34l-8-9z'/%3E%3Cpath d='M22 91h56a4 4 0 0 0 4-4c0-7-5-10-11-11H29c-6 1-11 4-11 11a4 4 0 0 0 4 4z'/%3E%3C/g%3E%3Cg fill='none' stroke='%233a2a22' stroke-width='2.600' stroke-linecap='round' opacity='.85'%3E%3Cpath d='M35 43h30'/%3E%3C/g%3E%3C/svg%3E")}.pc-wr{--art:var(--pc-wr)}
@@ -25,9 +27,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI Vari
 h1,h2,h3{font-family:var(--title);font-weight:600;line-height:1.1;margin:0;text-wrap:balance}h2{font-size:30px}h3{font-size:19px}
 p{margin:0}a{color:var(--sun)}.fine{font-size:14px;color:var(--soft)}
 button,select,input,textarea{font:inherit;color:inherit}
-button{cursor:pointer;min-height:42px;padding:8px 14px;border:0;border-radius:10px;background:var(--raise);color:var(--ink);transition:background .15s,transform .1s}
-button:hover:not(:disabled){background:#256670}button:active:not(:disabled){transform:translateY(1px)}button:disabled{opacity:.42;cursor:default}
-button.primary{background:var(--hot);color:var(--hot-ink);font-weight:650}button.primary:hover:not(:disabled){background:#ff9175}
+button{cursor:pointer;min-height:42px;padding:8px 14px;border:0;border-radius:10px;background:var(--raise);color:var(--ink);transition:background .15s,transform .1s}@media(hover:hover){button:hover:not(:disabled){background:#256670}}button:active:not(:disabled){transform:translateY(1px)}button:disabled{opacity:.42;cursor:default}
+button.primary{background:var(--hot);color:var(--hot-ink);font-weight:650}@media(hover:hover){button.primary:hover:not(:disabled){background:#ff9175}}
 button.wide{width:100%}button.quiet{background:none;color:var(--sun);padding:4px 0;min-height:32px}
 :focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 select,textarea,input:not([type=checkbox]){background:#0b3036;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:42px;max-width:100%}textarea{width:100%;resize:vertical}
@@ -36,11 +37,12 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--hot);flex:none}.c
 summary{cursor:pointer;min-height:42px;display:flex;align-items:center;font-weight:600}summary::after{content:"";margin-left:auto;width:9px;height:9px;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}details[open]>summary::after{transform:rotate(225deg)}summary::-webkit-details-marker{display:none}
 svg use{pointer-events:none}.rail svg,.tools svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.900;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
-.app{display:grid;grid-template-columns:104px minmax(0,1fr) 420px;height:100%}
-.rail{display:flex;flex-direction:column;gap:4px;padding:14px 10px;background:#082529}
-.rail h1{font-size:15px;text-align:center;margin-bottom:12px;color:var(--soft)}.brand-mark{display:block;width:60px;height:60px;margin:0 auto 2px}
-.rail button{background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13.500px;padding:9px 4px;color:var(--soft)}
-.rail button:hover{background:#0f3a41;color:var(--ink)}.rail button[aria-current]{background:var(--hot);color:var(--hot-ink);font-weight:650}#openSettings{margin-top:auto}
+/* Every screen: one menu button; the sections slide out from the left. */
+:root{--top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);--room:calc(100dvh - var(--top) - var(--bottom))}
+.app{display:grid;grid-template-columns:60px minmax(0,1fr) 420px;height:100%}
+.topbar{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 0}.topbar strong{font:600 20px var(--title)}.topbar button{background:none;padding:0;width:44px;height:44px;display:grid;place-items:center}.topbar svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.topbar strong{display:none}
+.menu-shade{position:fixed;inset:0;z-index:19;background:#000a;opacity:0;pointer-events:none;transition:opacity .2s}.menu-open .menu-shade{opacity:1;pointer-events:auto}
+.rail{display:flex;flex-direction:column;gap:4px;background:#082529;position:fixed;inset:0 auto 0 0;z-index:20;width:min(280px,80vw);padding:calc(var(--top) + 14px) 12px calc(var(--bottom) + 14px) calc(env(safe-area-inset-left,0px) + 12px);overflow:auto;transform:translateX(-100%);visibility:hidden;transition:transform .2s ease-out,visibility 0s .2s}.menu-open .rail{transform:none;visibility:visible;transition:transform .2s ease-out;box-shadow:0 0 40px #000a}.rail h1{display:flex;align-items:center;gap:10px;font-size:19px;color:var(--ink);margin:0 0 10px}.brand-mark{display:block;width:44px;height:44px;margin:0}.rail button{background:none;display:flex;align-items:center;color:var(--soft);flex-direction:row;justify-content:flex-start;gap:14px;font-size:17px;padding:12px 14px;min-height:48px}@media(hover:hover){.rail button:hover:not([aria-current]){background:#0f3a41;color:var(--ink)}}.rail button[aria-current]{background:var(--hot);color:var(--hot-ink);font-weight:650}#openSettings{margin-top:auto}
 .stage{display:grid;place-items:center;padding:12px 24px;overflow:auto}
 .stage-col{display:none;width:min(100%,calc(100dvh - 176px));min-width:min(100%,280px)}
 .panel{background:var(--panel);overflow-y:auto;padding:22px;scrollbar-color:var(--line) transparent}
@@ -54,8 +56,7 @@ svg use{pointer-events:none}.rail svg,.tools svg{width:24px;height:24px;fill:non
 .board,.preview-board,.coordinate-practice-board,.lesson-thumb{display:grid;grid-template:repeat(8,minmax(0,1fr))/repeat(8,minmax(0,1fr));width:100%;aspect-ratio:1;position:relative;container-type:inline-size;border-radius:8px;overflow:hidden}
 .board,.preview-board,.coordinate-practice-board{box-shadow:0 0 0 5px #072024,0 18px 40px #0006}
 .square,.preview-square,.coordinate-cell{position:relative;display:grid;place-items:center;border:0;border-radius:0;padding:0;min-height:0;background-color:var(--sq-l);color:#141b21;font-size:clamp(20px,9.500cqw,72px);line-height:1;transition:none;touch-action:none;user-select:none;-webkit-user-select:none}
-.square.dark,.preview-square.dark,.coordinate-cell.dark{background-color:var(--sq-d)}
-.square:hover:not(:disabled){background-color:var(--sq-l)}.square.dark:hover:not(:disabled){background-color:var(--sq-d)}.square:active:not(:disabled){transform:none}.square:focus-visible{outline-offset:-4px;z-index:2}
+.square.dark,.preview-square.dark,.coordinate-cell.dark{background-color:var(--sq-d)}@media(hover:hover){.square:hover:not(:disabled){background-color:var(--sq-l)}}@media(hover:hover){.square.dark:hover:not(:disabled){background-color:var(--sq-d)}}.square:active:not(:disabled){transform:none}.square:focus-visible{outline-offset:-4px;z-index:2}
 .square.occupied{cursor:grab}.square:is(.last,.selected),.preview-last{box-shadow:inset 0 0 0 100px #ffd16688}.square.selected{box-shadow:inset 0 0 0 100px #ff7a5999}
 .square.legal::after{content:"";position:absolute;width:30%;height:30%;border-radius:50%;background:#0c2b3077;pointer-events:none}.square.legal.occupied::after{width:94%;height:94%;background:none;border:.7cqw solid #0c2b3088}
 .square.check{background-image:radial-gradient(circle,#ff3b3b 15%,#ff3b3b00 72%)}.square.queued{box-shadow:inset 0 0 0 100px #7f9dff77}.ghost{opacity:.65}
@@ -79,7 +80,7 @@ body:not([data-pieces=symbols]) .pc{background-image:var(--art);background-size:
 /* Coach */
 .coach-talk{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:start}.face{width:84px;height:84px;stroke-linecap:round}.eyes{fill:#2b1a12;stroke:none}.brow,.mouth{fill:none;stroke:#2b1a12;stroke-width:3.500;display:none}
 [data-mood=happy] .happy,[data-mood=worried] .worried,[data-mood=thinking] .thinking,[data-mood=thinking] .brow.happy{display:block}[data-mood=thinking] .eyes{transform:translate(4px,-3px)}
-.bubble{background:#fff3da;color:#2b1a12;border-radius:4px 16px 16px 16px;padding:14px 16px;display:grid;gap:8px}.bubble strong{font:600 20px/1.150 var(--title);display:flex;align-items:center;gap:8px}.bubble p:empty,.bubble .controls:empty,#coachTalkTitle:empty{display:none}.bubble button{background:#2b1a12;color:#fff3da}.bubble button:hover:not(:disabled){background:#4a3024}.bubble button.quiet{background:none;color:#8c3015;justify-self:start}#gameHintText{border-top:1px solid #dcc79f;padding-top:8px}
+.bubble{background:#fff3da;color:#2b1a12;border-radius:4px 16px 16px 16px;padding:14px 16px;display:grid;gap:8px}.bubble strong{font:600 20px/1.150 var(--title);display:flex;align-items:center;gap:8px}.bubble p:empty,.bubble .controls:empty,#coachTalkTitle:empty{display:none}.bubble button{background:#2b1a12;color:#fff3da}@media(hover:hover){.bubble button:hover:not(:disabled){background:#4a3024}}.bubble button.quiet{background:none;color:#8c3015;justify-self:start}#gameHintText{border-top:1px solid #dcc79f;padding-top:8px}
 .setup{display:block}.setup>*+*{margin-top:12px}.setup summary{font:600 24px var(--title)}
 .opponents{display:grid;grid-template-columns:1fr 1fr;gap:8px}.opponent{display:grid;grid-template-columns:48px minmax(0,1fr);gap:0 8px;text-align:left;align-items:center;padding:8px}.opponent .pc{width:48px;height:48px;grid-row:1/3}.opponent strong{align-self:end;line-height:1.200}.opponent small{font-size:13px;line-height:1.250;color:var(--soft);align-self:start}
 .opponent[aria-checked=true],.chips [aria-checked=true],.segmented [aria-checked=true]{background:var(--sun)!important;color:#2c2103}.opponent[aria-checked=true] small{color:#5b480d}
@@ -87,7 +88,7 @@ body:not([data-pieces=symbols]) .pc{background-image:var(--art);background-size:
 .in-game .play-panel .setup{order:3}.in-game .setup summary{font:600 16px "Segoe UI",sans-serif}.play-panel>details:not(.setup),.play-panel>.credits{order:4}.play-panel>details,.game-review>details,.coach-reflection{border-top:1px solid var(--line);padding-top:6px}.play-panel>.setup{border:0;padding:0}
 .play-panel details>*+*{margin-top:10px}.network label{display:block;font-size:14px}.network input{width:100%}
 .game-box{display:grid;gap:8px}#status{font:600 22px var(--title)}#notice{color:var(--sun);font-size:14px}#notice:empty,#openingName:empty,#aiStatus:empty,#queues:empty{display:none}#openingName{display:flex;align-items:center;gap:10px;color:var(--soft);font-size:15px}#openingName button{min-height:32px;padding:3px 10px;font-size:14px}
-#history{display:grid;grid-template-columns:34px 1fr 1fr;gap:2px;max-height:230px;overflow:auto;background:#0b3036;border-radius:12px;padding:8px;align-items:center}#history>button:first-child{grid-column:1/-1;color:var(--soft);font-size:14px}#history button{background:none;text-align:left;min-height:34px;padding:4px 10px;border-radius:7px;font-variant-numeric:tabular-nums;font-weight:600}#history button:hover:not(:disabled){background:var(--raise)}#history button.active-move{background:var(--sun);color:#2c2103}.move-number{color:var(--soft);font-size:14px;text-align:right;padding-right:6px}
+#history{display:grid;grid-template-columns:34px 1fr 1fr;gap:2px;max-height:230px;overflow:auto;background:#0b3036;border-radius:12px;padding:8px;align-items:center}#history>button:first-child{grid-column:1/-1;color:var(--soft);font-size:14px}#history button{background:none;text-align:left;min-height:34px;padding:4px 10px;border-radius:7px;font-variant-numeric:tabular-nums;font-weight:600}@media(hover:hover){#history button:hover:not(:disabled){background:var(--raise)}}#history button.active-move{background:var(--sun);color:#2c2103}.move-number{color:var(--soft);font-size:14px;text-align:right;padding-right:6px}
 #queues{font-size:14px;color:var(--soft)}#queues button{min-height:30px;background:none;color:var(--sun)}
 .lesson-panel{background:#fff3da;color:#2b1a12;border-radius:16px;padding:16px;display:grid;gap:10px}.lesson-panel strong,#gameEnd>p:first-child{font:600 21px/1.200 var(--title)}.lesson-panel button:not(.primary){background:#2b1a12;color:#fff3da}
 .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:20}.confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall 2.400s ease-in forwards}@keyframes fall{to{transform:translateY(105vh) rotate(680deg)}}
@@ -113,10 +114,10 @@ body:not([data-pieces=symbols]) .pc{background-image:var(--art);background-size:
 [data-panel=review]:not(.has-rows) :is(#reviewDetail,.review-navigation,#reviewExport,.review-player-cards,#reviewHeadline){display:none}
 
 /* Squares */
-.coordinate-cell{font:600 clamp(12px,3cqw,18px) var(--title);cursor:pointer}.coordinate-cell:hover:not(:disabled){background-color:var(--sun)}.coordinate-target{box-shadow:inset 0 0 0 1cqw var(--hot)}.coordinate-wrong{box-shadow:inset 0 0 0 100px #d8294a99}.coordinate-right{box-shadow:inset 0 0 0 100px #6cbf4bbb}#coordinateTimer{font:600 18px var(--title);color:var(--sun);padding:0 0 10px 22px}#coordinateScore{font:600 22px var(--title)}
+.coordinate-cell{font:600 clamp(12px,3cqw,18px) var(--title);cursor:pointer}@media(hover:hover){.coordinate-cell:hover:not(:disabled){background-color:var(--sun)}}.coordinate-target{box-shadow:inset 0 0 0 1cqw var(--hot)}.coordinate-wrong{box-shadow:inset 0 0 0 100px #d8294a99}.coordinate-right{box-shadow:inset 0 0 0 100px #6cbf4bbb}#coordinateTimer{font:600 18px var(--title);color:var(--sun);padding:0 0 10px 22px}#coordinateScore{font:600 22px var(--title)}
 
 /* Progress */
-.progress-page>*{padding:28px max(32px,5%)}.next-step{background:var(--hot);color:var(--hot-ink);display:flex;gap:20px;align-items:center;flex-wrap:wrap}.next-step .face{width:120px;height:120px}.next-step div{flex:1 1 280px}.next-step h2{font-size:40px}.next-step button{background:var(--hot-ink);color:#ffe9df}.next-step button:hover:not(:disabled){background:#54200f}
+.progress-page>*{padding:28px max(32px,5%)}.next-step{background:var(--hot);color:var(--hot-ink);display:flex;gap:20px;align-items:center;flex-wrap:wrap}.next-step .face{width:120px;height:120px}.next-step div{flex:1 1 280px}.next-step h2{font-size:40px}.next-step button{background:var(--hot-ink);color:#ffe9df}@media(hover:hover){.next-step button:hover:not(:disabled){background:#54200f}}
 .progress-page .figures{grid-template-columns:repeat(4,1fr)}.progress-page .figures b{font-size:52px}.progress-page .figures div{padding:18px}
 .progress-cols{display:grid;grid-template-columns:1fr 1fr;gap:40px;padding-top:0}.progress-cols h3{font-size:24px;margin-bottom:12px}.ladder{display:grid;gap:6px}.ladder div{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;background:var(--panel);border-radius:12px;padding:6px 14px 6px 8px}.ladder .pc{width:44px;height:44px;background-image:var(--art);background-size:contain;font-size:0}.ladder .won{background:var(--sun);color:#2c2103}
 .acc-row{display:grid;grid-template-columns:72px 1fr 52px;gap:10px;align-items:center;margin-bottom:8px;font-size:15px}.acc-row span{height:22px;border-radius:6px;background:var(--panel)}.acc-row i{display:block;height:100%;border-radius:6px;background:var(--sun)}
@@ -126,12 +127,42 @@ dialog{border:0;border-radius:20px;background:var(--panel);color:var(--ink);padd
 .swatches{display:flex;gap:10px;flex-wrap:wrap}.swatches button{width:56px;height:56px;padding:0;background:conic-gradient(var(--d) 25%,var(--l) 0 50%,var(--d) 0 75%,var(--l) 0)!important}.swatches [aria-checked=true]{box-shadow:0 0 0 4px var(--hot)}
 #choices{display:flex;gap:8px}.promotion-choice{flex:1;aspect-ratio:1;font-size:44px;background-color:var(--raise)}
 
-@media(max-width:1180px){.app{grid-template-columns:84px minmax(0,1fr) 350px}.panel{padding:16px}.stage{padding:12px}.tools button span{display:none}#stagePuzzle .tools span{display:inline}}
-@media(max-width:860px){html,body{height:auto}.app{display:block;padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}.rail{position:fixed;inset:auto 0 0;z-index:9;flex-direction:row;padding:5px 4px calc(5px + env(safe-area-inset-bottom,0px));gap:0;justify-content:space-around;box-shadow:0 -6px 20px #0005}.rail h1{display:none}.rail button{flex:1;font-size:clamp(11px,2.900vw,13px);padding:6px 0;gap:1px}#openSettings{margin:0}.stage{padding:8px 12px 12px}.stage-col{width:min(100%,640px)}.panel{padding:16px;border-radius:20px 20px 0 0}.coordinate-frame{grid-template-columns:16px minmax(0,1fr)}.axis-left{padding-right:5px}.player-strip,#stageGame .tools{padding-left:0}.progress-page>*{padding:22px 16px}.progress-cols{grid-template-columns:minmax(0,1fr)}.progress-page .figures{grid-template-columns:1fr 1fr}.next-step h2{font-size:32px}.coach-talk{grid-template-columns:64px minmax(0,1fr)}.face{width:64px;height:64px}}
-@media(max-width:860px){body:not(.in-game) .play-panel .setup{order:-1}}
-@media(max-width:480px){#movePosition{display:none}.tools{justify-content:space-between}#stageGame .tools{gap:4px}#stageGame .tools button{padding:8px 10px}}
+/* Laptop heights: icons only, so the buttons under the board stay on one row. */
+@media(max-height:880px){#stageGame .tools button span{display:none}}
+@media(max-width:1180px){.app{grid-template-columns:56px minmax(0,1fr) 350px}.panel{padding:16px}.stage{padding:12px}.tools button span{display:none}#stagePuzzle .tools span{display:inline}}
+/* Phones and small tablets: a fixed app screen. The board stays put, the coach scrolls under it, sections sit behind a menu button. */
+@media(max-width:860px),(max-width:1000px) and (max-height:500px) and (orientation:landscape){
+html,body{overflow:hidden;overscroll-behavior:none}body{-webkit-tap-highlight-color:transparent}button,.rail,.player-strip,.tools{user-select:none;-webkit-user-select:none}
+.topbar{height:44px;flex-direction:row;align-items:center;padding:0 8px}.topbar strong{display:block}
+button,.square,.pc{-webkit-touch-callout:none}button{touch-action:manipulation}select,input,textarea{font-size:16px!important}.filters select{padding:8px 6px}
+.app{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr);height:100dvh;padding-top:var(--top)}
+.stage{grid-row:2;padding:2px 12px 8px;overflow:visible}.stage-col{width:clamp(min(100%,250px),calc(var(--room) - 370px),min(100%,620px))}
+.panel{grid-row:3;padding:16px 16px calc(var(--bottom) + 16px);border-radius:20px 20px 0 0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.progress-page{grid-area:2/1/4/2;padding-bottom:var(--bottom)}.progress-page>*{padding:22px 16px}.progress-cols{grid-template-columns:minmax(0,1fr)}.progress-page .figures{grid-template-columns:1fr 1fr}.next-step h2{font-size:32px}
+.coordinate-frame{grid-template:minmax(0,auto) 19px/16px minmax(0,1fr)}.axis-left{padding-right:5px}.axis-bottom{padding-top:5px}.eval-bar,.review-eval-bar{width:16px;margin-bottom:19px}.eval-bar b{font-size:10px}
+.player-strip{height:38px}.strip-face{width:30px;height:30px}.player-strip,#stageGame .tools,.stage-title,.review-eval-value,.review-arrow-legend,#coordinateTimer{padding-left:0}.tools{margin-top:2px}.stage-title{font-size:22px;margin:6px 0}#coordinateTimer{padding-bottom:6px}
+#movePosition,.preview-side,#puzzleHint svg{display:none}.tools{justify-content:space-between;flex-wrap:nowrap}#stageGame .tools{gap:4px}#stageGame .tools button{padding:8px 10px}#stagePuzzle .tools button{flex:auto;font-size:14px;padding:8px 6px;justify-content:center}#reviewVariationText{font-size:13px;line-height:1.250}#stageReview .tools button,#stagePuzzle .tools button,#stagePreview .tools button{white-space:nowrap;font-size:clamp(12px,3.5vw,14px);padding:8px clamp(5px,2vw,12px)}.review-arrow-legend{font-size:12px;gap:2px 10px}.keys{display:none}.swatches{flex-wrap:nowrap}.swatches button{flex:1;min-width:0;max-width:56px;height:auto;aspect-ratio:1}
+.coach-talk{grid-template-columns:56px minmax(0,1fr)}.face{width:56px;height:56px}.bubble{padding:12px 14px}
+/* Home: no empty board until a game starts */
+body[data-view=play]:not(.in-game) .stage,body[data-view=play]:not(.in-game) .game-box,body[data-view=review]:not([data-reviewed]) .stage{display:none}
+body[data-view=play]:not(.in-game) .panel,body[data-view=review]:not([data-reviewed]) .panel{grid-row:2/4;border-radius:0}
+#history,#coachCatalog,#reviewMoves{max-height:none}
+[data-view=learn]:not([data-lesson=on]) .stage-col{width:min(100%,calc(var(--room) - 470px));min-width:210px}.lesson-start{position:sticky;bottom:calc(-16px - var(--bottom));background:var(--panel);padding:10px 0 calc(16px + var(--bottom));margin-bottom:calc(-10px - var(--bottom));z-index:1}.lesson-start button{flex:1}
+.chips{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:2px 16px;scrollbar-width:none}.chips button{flex:none}#puzzleTalk{order:-1}:is([data-panel=puzzles],[data-panel=learn],[data-panel=squares],[data-panel=review])>h2,[data-panel=learn] .lesson-browse h2{display:none}
+.game-review.has-rows .review-navigation{order:-2}.game-review.has-rows #reviewDetail{order:-1}.game-review.has-rows h2{display:none}.review-navigation{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:2px 16px;scrollbar-width:none}.review-navigation button{flex:none}
+dialog{padding:20px;max-height:calc(var(--room) - 24px)}}
+/* Installed on an iPhone, 100dvh can leave out the status bar. */
+@media(max-width:1000px) and (display-mode:standalone){.app{height:100vh}}
+/* Phone on its side: menu button left, board in the middle, coach right */
+@media(max-width:1000px) and (max-height:500px) and (orientation:landscape){
+.app{grid-template:minmax(0,1fr)/52px auto minmax(0,1fr);padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}.topbar{padding:4px;height:auto;flex-direction:column}.topbar strong,.rail h1{display:none}.rail button{padding:6px 14px;font-size:16px;min-height:44px}
+.stage{grid-area:1/2;padding:4px 10px;overflow:auto}.stage-col,[data-view=learn]:not([data-lesson=on]) .stage-col{width:calc(100dvh - 126px);min-width:0}.player-strip{height:30px}.strip-face{width:24px;height:24px}#stageGame .tools button{padding:4px 7px;min-height:36px}
+.panel{grid-area:1/3;border-radius:0}.progress-page{grid-area:1/2/2/4}body[data-view=play]:not(.in-game) .panel,body[data-view=review]:not([data-reviewed]) .panel{grid-area:1/2/2/4}}
 @media(max-width:380px){.opponents,#coachCatalog{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+.install-card{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:var(--raise);border-radius:14px;padding:12px}.install-card .pc{width:52px;height:52px;grid-row:1/3}.install-card .quiet{justify-self:start;grid-column:2}.install-card #installApp[hidden]+.quiet{grid-column:2/4}.in-game .install-card{display:none}
+.toast{position:fixed;left:50%;transform:translateX(-50%)!important;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--sun);color:#2c2103;font-weight:650;box-shadow:0 8px 24px #0007;width:max-content;max-width:calc(100vw - 32px)}@media(hover:hover){.toast:hover:not(:disabled){background:#ffdc85}}
 </style>
 </head>
 <body data-view="play">
@@ -142,7 +173,7 @@ dialog{border:0;border-radius:20px;background:var(--panel);color:var(--ink);padd
   <symbol id="i-review" viewBox="0 0 24 24"><path d="M3.500 20.500h17M4 15.500l4.500-5 4 3.500 7-9M15 5h4.500v4.500"/></symbol>
   <symbol id="i-squares" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM12 4v16M4 12h16"/></symbol>
   <symbol id="i-progress" viewBox="0 0 24 24"><path d="M7.500 4h9v6a4.500 4.500 0 0 1-9 0zM7.500 5.500h-4c0 3.500 1.500 5 4 5M16.500 5.500h4c0 3.500-1.500 5-4 5M12 14.500v3M8 20.500h8c0-2-1.500-3-4-3s-4 1-4 3z"/></symbol>
-  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-forward" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
   <symbol id="i-live" viewBox="0 0 24 24"><path d="M6 5l7 7-7 7M17.500 5v14"/></symbol>
@@ -153,8 +184,10 @@ dialog{border:0;border-radius:20px;background:var(--panel);color:var(--ink);padd
   <symbol id="coachFace" viewBox="0 0 120 120"><path d="M24 14h20v12h10V14h12v12h10V14h20v30l-10 11H34L24 44z" fill="#fff3da"/><path d="M34 52h52l5 48H29z" fill="#fff3da"/><path d="M76 14h20v30l-10 11 5 45H74z" fill="#e9cda0"/><path d="M27 94h66c5 0 9 4 9 10v4H18v-4c0-6 4-10 9-10z" fill="#ffd166"/><path d="M76 94h17c5 0 9 4 9 10v4H78z" fill="#d9a53c"/></symbol>
 </svg>
 <div class="app">
-<nav class="rail" aria-label="Main">
-  <h1><span class="brand-mark pc pc-wn" aria-hidden="true"></span>Local Chess</h1>
+<header class="topbar"><button id="menuOpen" aria-label="Open menu" aria-expanded="false" aria-controls="rail"><svg aria-hidden="true"><use href="#i-menu"/></svg></button><strong id="menuTitle">Play</strong></header>
+<div id="menuShade" class="menu-shade"></div>
+<nav id="rail" class="rail" aria-label="Main">
+  <h1><span class="brand-mark pc pc-wn" aria-hidden="true"></span>Chess Coach</h1>
   <button data-go="play" aria-current="page"><svg><use href="#i-play"/></svg>Play</button>
   <button data-go="learn"><svg><use href="#i-learn"/></svg>Openings</button>
   <button data-go="puzzles"><svg><use href="#i-puzzles"/></svg>Puzzles</button>
@@ -216,6 +249,7 @@ dialog{border:0;border-radius:20px;background:var(--panel);color:var(--ink);padd
       <svg class="face" viewBox="0 0 120 120" aria-hidden="true"><use href="#coachFace"/><g class="eyes"><circle cx="48" cy="66" r="5"/><circle cx="70" cy="66" r="5"/></g><path class="brow happy" d="M42 56q6-4 11 0M65 56q6-4 11 0"/><path class="brow worried" d="M41 57l12-5M77 57l-12-5"/><path class="mouth happy" d="M49 77q10 10 20 0"/><path class="mouth worried" d="M50 82q9-7 18 0"/><path class="mouth thinking" d="M52 80h13"/></svg>
       <div class="bubble"><strong id="coachTalkTitle"></strong><p id="coachTalkText" aria-live="polite"></p><p id="gameHintText" aria-live="polite"></p><div id="coachTalkActions" class="controls"></div><button id="gameHintClear" class="quiet" hidden>Clear hint</button></div>
     </div>
+    <div id="installCard" class="install-card" hidden><span class="pc pc-wn" aria-hidden="true"></span><p id="installText"></p><button id="installApp" class="primary">Install</button><button id="installLater" class="quiet">Not now</button></div>
     <details id="setup" class="setup" open><summary id="setupSummary">Choose your opponent</summary>
       <div id="opponents" class="opponents" role="radiogroup" aria-label="Opponent"></div>
       <div class="row"><span id="sideLabel">Play as</span><div id="sidePick" class="segmented" role="radiogroup" aria-labelledby="sideLabel"><button data-side="w" role="radio" aria-checked="true">White</button><button data-side="r" role="radio" aria-checked="false">Random</button><button data-side="b" role="radio" aria-checked="false">Black</button></div></div>
@@ -246,7 +280,7 @@ dialog{border:0;border-radius:20px;background:var(--panel);color:var(--ink);padd
       <div class="controls filters"><label>Level<select id="coachLevel"><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></label><label>Side<select id="coachSide"><option value="">Both</option><option value="w">White</option><option value="b">Black</option></select></label><label>Show<select id="coachType"><option value="">All</option><option value="opening">Openings</option><option value="gambit">Gambits</option></select></label></div>
       <div id="coachCatalog"></div>
       <select id="coachOpening" hidden aria-label="Selected lesson"></select>
-      <div class="controls"><button id="coachDrill" class="primary">Drill my moves</button><button id="coachDemo">Walk through</button></div>
+      <div class="controls lesson-start"><button id="coachDrill" class="primary">Drill my moves</button><button id="coachDemo">Walk through</button></div>
       <p id="previewPosition"></p><p id="previewExplanation" aria-live="polite"></p>
       <div id="coachInfo"></div>
     </div>
@@ -306,9 +340,10 @@ dialog{border:0;border-radius:20px;background:var(--panel);color:var(--ink);padd
   <h3>Other</h3>
   <button id="sound" class="switch" aria-pressed="true">Sound: On</button>
   <label class="check"><input id="showSquareNames" type="checkbox"> Show the name of every square on the game board</label>
-  <p class="fine">Keys: ← → step through moves · H hint · T threats · U undo · F flip · 1–6 switch section</p>
+  <p class="fine keys">Keys: ← → step through moves · H hint · T threats · U undo · F flip · 1–6 switch section</p>
   <button id="closeSettings" class="primary wide">Done</button>
 </dialog>
+<button id="updateReady" class="toast" hidden>A new version is ready. Tap to update.</button>
 <dialog id="promotion"><p>Choose your promotion</p><div id="choices"></div></dialog>
 <dialog id="takeback" class="decision"><p id="takebackText"></p><button id="accept" class="primary">Accept takeback</button><button id="decline">Decline</button></dialog>
 <script>
@@ -733,11 +768,12 @@ function pickRadio(group,match){for(const b of group.querySelectorAll('[role=rad
 /* ---------- Navigation ---------- */
 const views=['play','learn','puzzles','review','squares','progress'];
 let currentView='play';
+const topOfPanel=()=>{document.querySelector('.panel').scrollTop=0;};
 function showView(view){
   if(!views.includes(view))return;
   currentView=view;document.body.dataset.view=view;
   for(const b of document.querySelectorAll('.rail [data-go]'))b.dataset.go===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
-  document.querySelector('.panel').scrollTop=0;
+  $('menuTitle').textContent=document.querySelector('.rail [data-go="'+view+'"]').textContent.trim();topOfPanel();
   if(view!=='learn')leaveLesson();
   if(view!=='learn'&&previewPlaying){previewStop();renderOpeningPreview();}
   if(view==='puzzles'&&!puzzle)nextPuzzle();
@@ -746,7 +782,25 @@ function showView(view){
 }
 // Lessons borrow the game board, so leaving the section gives the player their game back.
 function leaveLesson(){if(!coach)return;if(busy){setTimeout(()=>{if(currentView!=='learn')leaveLesson();},120);return;}coachExit();}
-for(const b of document.querySelectorAll('.rail [data-go]'))b.onclick=()=>{showView(b.dataset.go);if(matchMedia('(max-width:860px)').matches)scrollTo(0,0);};
+// In the installed app, the phone's back button returns to Play before it closes the app.
+const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function goTo(view){
+  if(installed()){if(view==='play'&&history.state?.section){history.back();return;}if(view!=='play')history[history.state?.section?'replaceState':'pushState']({section:view},'');}
+  showView(view);
+}
+addEventListener('popstate',e=>{if(installed())showView(e.state?.section||'play');});
+for(const b of document.querySelectorAll('.rail [data-go]'))b.onclick=()=>goTo(b.dataset.go);
+// The sections sit in a drawer behind the menu button.
+function setMenu(open){
+  const had=$('rail').contains(document.activeElement);
+  document.body.classList.toggle('menu-open',open);$('menuOpen').setAttribute('aria-expanded',String(open));
+  for(const part of document.querySelectorAll('.topbar,.stage,.panel,.progress-page'))part.inert=open;
+  if(open)$('rail').querySelector('[aria-current]')?.focus({preventScroll:true});else if(had)$('menuOpen').focus({preventScroll:true});
+}
+const closeMenu=()=>{if(document.body.classList.contains('menu-open'))setMenu(false);};
+$('menuOpen').onclick=()=>setMenu(true);$('menuShade').onclick=closeMenu;$('rail').addEventListener('click',e=>{if(e.target.closest('button'))closeMenu();},true);
+addEventListener('resize',closeMenu);addEventListener('popstate',closeMenu);addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu();});
+let menuSwipe=null;$('rail').addEventListener('touchstart',e=>{menuSwipe=e.touches[0].clientX;},{passive:true});$('rail').addEventListener('touchend',e=>{if(menuSwipe!==null&&e.changedTouches[0].clientX-menuSwipe<-60)closeMenu();menuSwipe=null;},{passive:true});
 
 /* ---------- Opponents and new games ---------- */
 const opponents=[
@@ -769,8 +823,8 @@ function showSide(){pickRadio($('sidePick'),b=>b.dataset.side===sideChoice);}
 for(const b of $('sidePick').children)b.onclick=()=>{sideChoice=b.dataset.side;save('chess-side',sideChoice);showSide();};
 $('aiDifficulty').value=opponentFor(load('chess-level','easy')).level;showOpponent();showSide();
 const startAI=$('aiStart').onclick,startLocal=$('aiLocal').onclick;
-$('aiStart').onclick=()=>{$('aiColor').value=sideChoice==='r'?(Math.random()<.5?'w':'b'):sideChoice;startAI();if(aiMode){$('setup').open=false;if(currentView!=='play')showView('play');}};
-$('aiLocal').onclick=()=>{startLocal();notice='';$('setup').open=false;localTable=true;render();};
+$('aiStart').onclick=()=>{$('aiColor').value=sideChoice==='r'?(Math.random()<.5?'w':'b'):sideChoice;startAI();if(aiMode){$('setup').open=false;topOfPanel();if(currentView!=='play')showView('play');}};
+$('aiLocal').onclick=()=>{startLocal();notice='';$('setup').open=false;localTable=true;topOfPanel();render();};
 let localTable=false;
 
 /* ---------- Coach's voice ---------- */
@@ -829,7 +883,7 @@ function showLive(){
   const uci=currentReviewUci();let k=uci.length-1;if(aiMode&&k>=0&&snapshots[k].state.turn!==aiHuman)k--;
   const key=uci.slice(0,k+1).join(' '),row=k>=0&&liveOn?liveJudged.get(key):null;
   if(row&&spokenFor!==key&&!result()){
-    spokenFor=key;const [mood,title,text]=judgement(row),slip=['Inaccuracy','Mistake','Blunder','Missed mate'].includes(row.label),actions=[];
+    spokenFor=key;const [mood,title,text]=judgement(row),slip=['Inaccuracy','Mistake','Blunder','Missed mate'].includes(row.label),actions=[];if(slip&&currentView==='play')topOfPanel();
     if(slip){
       if(row.played.pv[1]&&row.label!=='Inaccuracy')actions.push(['Show why',()=>{jumpToMove(row.k+1);const m=reviewUciMove(row.after,row.played.pv[1]);showArrows([{...m,color:'#ff4d5e'}]);render();}]);
       actions.push(['Better move',()=>{jumpToMove(row.k);const m=reviewUciMove(row.before,row.best.pv[0]);showArrows([{...m,color:'#7ed957'}]);render();}]);
@@ -1034,6 +1088,26 @@ document.addEventListener('keydown',e=>{
   const target={h:currentView==='puzzles'?'puzzleHint':'gameHintAsk',t:'dangerToggle',u:'undo',f:'flip'}[e.key.toLowerCase()];
   if(target&&!$(target).disabled&&$(target).offsetParent)$(target).click();
 });
+
+/* ---------- Installed app: install prompt, offline copy, updates ---------- */
+let installPrompt=null;
+const appleTouch=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+function showInstall(){
+  const can=!!installPrompt||appleTouch&&location.protocol==='https:';$('installCard').hidden=installed()||!can||load('chess-install-later',false);
+  $('installApp').hidden=!installPrompt;$('installText').textContent=installPrompt?'Install Chess Coach for full screen and offline play.':'To install: tap Share in Safari (it may be under •••), then Add to Home Screen.';
+}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;showInstall();});
+addEventListener('appinstalled',()=>{installPrompt=null;showInstall();});
+$('installApp').onclick=async()=>{const prompt=installPrompt;installPrompt=null;await prompt?.prompt();showInstall();};
+$('installLater').onclick=()=>{save('chess-install-later',true);showInstall();};
+$('updateReady').onclick=()=>location.reload();
+// The local servers always send fresh files, so only the online copy keeps an offline version.
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname.endsWith('.localhost'))){
+  const hadVersion=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadVersion)$('updateReady').hidden=false;});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{});})).catch(()=>{});
+}
+showInstall();
 
 /* ---------- Tie it to the render chain ---------- */
 let greetedFor='';

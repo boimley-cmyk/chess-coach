@@ -4,8 +4,9 @@
  try{enabled=localStorage.getItem('chess-sound')!=='off';}catch{}
  const button=document.getElementById('sound');
  function label(){button.textContent=enabled?'Sound: On':'Sound: Off';button.setAttribute('aria-pressed',String(enabled));}
- function unlock(){if(!enabled)return;try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;if(!context)context=new Audio();if(context.state==='suspended')context.resume().catch(()=>{});}catch{}}
- document.addEventListener('pointerdown',unlock,true);document.addEventListener('keydown',unlock,true);
+ function unlock(){if(!enabled)return;try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;if(!context)context=new Audio();if(context.state!=='running')context.resume().catch(()=>{});}catch{}}
+ document.addEventListener('pointerdown',unlock,true);document.addEventListener('pointerup',unlock,true);document.addEventListener('touchend',unlock,true); // iPhones only allow sound once a finger lifts.
+ document.addEventListener('keydown',unlock,true);
  // A short, damped impact: contact noise, wooden resonances, and a soft felt base.
  // Render each impact into a buffer so there are no sustained electronic tones.
  function woodenTap(start,weight=1,strength=1){const rate=context.sampleRate,length=Math.floor(rate*.19),buffer=context.createBuffer(1,length,rate),data=buffer.getChannelData(0),pitch=(.96+Math.random()*.08)/Math.sqrt(weight);let filtered=0;const phase=Math.random()*6.28;for(let i=0;i<length;i++){const t=i/rate,noise=Math.random()*2-1;filtered=.68*filtered+.32*noise;const contact=noise*.23*Math.exp(-t*420),wood=(Math.sin(t*2*Math.PI*430*pitch+phase)*.2*Math.exp(-t*70)+Math.sin(t*2*Math.PI*970*pitch)*.13*Math.exp(-t*100)+Math.sin(t*2*Math.PI*1810*pitch)*.065*Math.exp(-t*160)),base=filtered*.28*Math.exp(-t*95),attack=Math.min(1,t/.0008);data[i]=(contact+wood+base)*attack*strength*.6;}const source=context.createBufferSource(),gain=context.createGain();source.buffer=buffer;gain.gain.value=.85;source.connect(gain);gain.connect(context.destination);source.start(start);source.onended=()=>{source.disconnect();gain.disconnect();};}

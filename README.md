@@ -1,6 +1,6 @@
-# Local Chess
+# Chess Coach
 
-Six sections, one click apart: **Play**, **Openings**, **Puzzles**, **Review**, **Squares** and **Progress**. The board stays on the left and the coach on the right; on a phone the sections sit in a bar at the bottom. Keys: arrows step through moves, H hint, T threats, U undo, F flip, 1–6 switch section.
+Six sections behind the menu button in the top left: **Play**, **Openings**, **Puzzles**, **Review**, **Squares** and **Progress**. The board stays on the left and the coach on the right; on a phone the board sits on top and the coach scrolls under it. Keys: arrows step through moves, H hint, T threats, U undo, F flip, 1–6 switch section.
 
 ## Live coach
 
@@ -20,7 +20,7 @@ Puzzles come from `puzzles.js`: positions from games Stockfish played against it
 
 `index.html` is generated. Edit `page.html` (markup), `styles.css`, `pieces.cjs` (piece art), `core.js` (rules and board) or a module, then run `node build.cjs`. `node run-tests.cjs` runs every test, three at a time. The version from before the redesign is in `previous-version/`.
 
-The game is also online at https://boimley-cmyk.github.io/chess-coach/. Two-computer rooms need `server.cjs`, so they are hidden there. The tests and `previous-version/` are kept on the original computer and are not in the GitHub repo.
+The game is also online at https://boimley-cmyk.github.io/chess-coach/. On an iPhone, open that page in Safari, tap **Share**, then **Add to Home Screen** to install it as a full-screen app. After the first load it also works offline (`sw.js`, written by `build.cjs`), and it offers new versions with a message at the bottom of the screen. Two-computer rooms need `server.cjs`, so they are hidden there. The tests and `previous-version/` are kept on the original computer and are not in the GitHub repo.
 
 ## Learn board coordinates
 
