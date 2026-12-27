@@ -82,8 +82,9 @@ $('gameTop').prepend($('resign'));$('resign').title='Resign';$('resign').setAttr
 }
 
 /* ---------- Coach's voice ---------- */
+let engineWaiting=false;
 function talk(mood,title,text,{badge=null,actions=[],why=[],step=''}={}){
-  $('coachTalk').dataset.mood=mood;$('coachTalkTitle').replaceChildren(...(badge?[experienceBadge(badge)]:[]),document.createTextNode(title));
+  engineWaiting=false;  $('coachTalk').dataset.mood=mood;$('coachTalkTitle').replaceChildren(...(badge?[experienceBadge(badge)]:[]),document.createTextNode(title));
   $('coachTalkText').textContent=text;$('coachWhy').replaceChildren(...why.map(([label,line,className])=>{const item=make('li',className||'');if(label)item.append(make('b','',label));item.append(line);return item;}));
   $('coachTalk').classList.toggle('teaching',why.length>0);$('coachTalkActions').replaceChildren(...actions.map(([label,handler,className])=>pressButton(label,handler,className||'')),...(step?[make('span','step',step)]:[]));
 }
@@ -114,9 +115,25 @@ async function livePump(){
         liveJudged.set(task.key,{...task,actual,best,played,...reviewQuality(best,played,actual)});}
       showLive();
     }
-  }catch{liveEngine?.close();liveEngine=null;liveBroken=true;talk('worried','I can’t see the engine right now.','Moves still work. Restart Play AI.cmd and refresh to get my comments back.');}
+  }catch{liveEngine?.close();liveEngine=null;liveBroken=true;engineTrouble();}
   finally{livePumping=false;}
 }
+// The engine is one big download. Say so while it is slow, and never leave a dead end when it fails.
+let engineWait=0;
+const opponentName=()=>opponentFor($('aiDifficulty').value).name;
+function engineTrouble(){talk('worried',aiMode&&!aiWorker?opponentName()+' can’t move yet.':'I can’t explain moves yet.','The chess engine didn’t load. Your game is safe. Check your connection, then try again.',{actions:[['Try again',retryEngine,'primary']]});}
+function retryEngine(){talk('thinking','Trying again…','Loading the chess engine.');liveBroken=false;taughtFor='';if(aiMode&&!aiWorker&&!result())loadAI();else waitForEngine();render();}
+function waitForEngine(){clearTimeout(engineWait);engineWaiting=false;engineWait=setTimeout(()=>{if(aiMode?!aiWorker||aiReady||result():!livePumping||livePre.size)return;talk('thinking',aiMode?'Getting '+opponentName()+' ready…':'Getting ready…','The chess engine is downloading. That happens the first time and can take a minute on a slow connection.');engineWaiting=true;checkEngineFile();},4000);}
+// A worker can't report that its file never arrived, so ask for the file directly and stop at the first answer.
+async function checkEngineFile(){
+  const stop=new AbortController();try{const reply=await fetch('engine/stockfish-19-lite-single.wasm',{signal:stop.signal});if(!reply.ok)throw new Error(String(reply.status));stop.abort();}
+  catch{if(aiMode?!aiWorker||aiReady:!livePumping||livePre.size)return;liveEngine?.fail('Stockfish did not load.');if(aiMode&&aiWorker&&!aiReady)aiFailure('The chess engine did not load.');}
+}
+function engineArrived(){if(!engineWaiting||(aiMode?!aiReady:!livePre.size))return;talk('happy',aiMode?opponentName()+' is ready.':'Ready.',aiMode&&state.turn!==aiHuman?'Here comes the reply.':'Your move.');}
+const loadOpponent=loadAI,opponentFailed=aiFailure;
+loadAI=function(){loadOpponent();if(aiMode&&aiWorker&&!aiReady)waitForEngine();};
+aiFailure=function(message){opponentFailed(message);engineTrouble();};
+addEventListener('online',()=>{if(liveBroken||aiMode&&!aiWorker&&!result())retryEngine();});
 const praise=['Exactly right.','That’s the move.','Spot on.','Well seen.'];
 function punishment(row){
   const reply=reviewUciMove(row.after,row.played.pv[1]);if(!reply)return '';
@@ -149,7 +166,7 @@ function teachTurn(){
 }
 // Leaving half-way through an idea: the coach goes back to the real position.
 function dropPreview(){preview=null;taughtFor='';talk('happy','Your move.','');}
-function setTeach(on){teachOn=on;save('chess-teach',on);taughtFor='';if(preview)dropPreview();if(!on){arrows=[];if(moves.length)talk('happy','Your move.','Tap the lightbulb whenever you want one move explained.');else greet();}else if(!moves.length&&!aiMode&&!localTable)talk('happy','Teach me is on.','Start a game. On each of your turns I’ll show the best move and explain why it works.');else if(myTurn())talk('thinking','Let me look at this position…','I’ll show you the best move and explain why it works.');applyLook();render();teachTurn();}
+function setTeach(on){teachOn=on;save('chess-teach',on);taughtFor='';if(preview)dropPreview();if(!on){arrows=[];if(moves.length)talk('happy','Your move.','Tap the lightbulb whenever you want one move explained.');else greet();}else if(!moves.length&&!aiMode&&!localTable)talk('happy','Teach me is on.','Start a game. On each of your turns I’ll show the best move and explain why it works.');else if(myTurn())talk('thinking','Let me look at this position…','I’ll show you the best move and explain why it works.');applyLook();render();teachTurn();if(on&&!aiMode)waitForEngine();}
 globalThis.teachHint=(position,lines)=>{if(hintPosition()===position&&currentView==='play')teach(position,lines,{lastMove:reviewIndex===null?last:snapshots[reviewIndex].last});};
 function showArrows(list){arrows=list;arrowKey=hintKey();}
 function showLive(){
@@ -436,7 +453,7 @@ const appRender=render;render=function(){
   if(dangerOn&&!queueMode){const position=hintPosition();for(const i of loosePieces(position,net?net.color:aiMode?aiHuman:position.turn))document.querySelector('#board [data-square="'+i+'"]').classList.add('danger');}
   if(arrows.length&&arrowKey===hintKey())$('board').append(arrowSvg(arrows,flipped));else arrows=[];
   const mood=[aiMode,moves.length?1:0,$('aiDifficulty').value].join();if(!moves.length&&!result()&&greetedFor!==mood){greet();spokenFor='';}greetedFor=mood;
-  life.revive($('board'));watchResult();keepGame();if(!busy){livePump();teachTurn();}
+  life.revive($('board'));watchResult();keepGame();engineArrived();if(!busy){livePump();teachTurn();}
 };
 applyLook();greet();
 // GitHub Pages only serves files, so rooms (which need server.cjs) are hidden there.
