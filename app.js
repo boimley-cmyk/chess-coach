@@ -244,9 +244,9 @@ function nextPuzzle(){
 }
 function renderPuzzle(){
   const grid=$('puzzleBoard'),side=puzzle?fromFen(puzzle.fen).turn:'w',turned=side==='b',targets=puzzlePick===null?[]:legal(puzzleState,puzzlePick);
-  grid.replaceChildren();
-  for(let n=0;n<64;n++){const i=turned?63-n:n,p=puzzleState.b[i],cell=make('button','square'+((Math.floor(i/8)+i%8)%2?' dark':'')+(p?' occupied':'')+(i===puzzlePick?' selected':'')+(puzzleLast&&(i===puzzleLast.from||i===puzzleLast.to)?' last':'')+(targets.some(m=>m.to===i)?' legal':'')+(puzzleHints&&!puzzleDone&&puzzle&&i===uciSquare(puzzle.moves[puzzleStep].slice(0,2))?' hint-from':'')+(p&&/k/i.test(p)&&color(p)===puzzleState.turn&&inCheck(puzzleState,puzzleState.turn)?' check':''));
-    cell.dataset.puzzleSquare=i;cell.setAttribute('aria-label',name(i)+(p?' '+(color(p)==='w'?'white ':'black ')+pieceWords[p.toLowerCase()]:' empty'));const piece=make('span','piece'+(color(p)==='w'?' white-piece':'')+pieceClass(p),p?glyph[p]:'');cell.append(piece);grid.append(cell);}
+  clearBoardExtras(grid);
+  for(let n=0;n<64;n++){const i=turned?63-n:n,p=puzzleState.b[i],cell=keptSquare(grid,n);cell.className='square'+((Math.floor(i/8)+i%8)%2?' dark':'')+(p?' occupied':'')+(i===puzzlePick?' selected':'')+(puzzleLast&&(i===puzzleLast.from||i===puzzleLast.to)?' last':'')+(targets.some(m=>m.to===i)?' legal':'')+(puzzleHints&&!puzzleDone&&puzzle&&i===uciSquare(puzzle.moves[puzzleStep].slice(0,2))?' hint-from':'')+(p&&/k/i.test(p)&&color(p)===puzzleState.turn&&inCheck(puzzleState,puzzleState.turn)?' check':'');
+    cell.dataset.puzzleSquare=i;cell.setAttribute('aria-label',name(i)+(p?' '+(color(p)==='w'?'white ':'black ')+pieceWords[p.toLowerCase()]:' empty'));const piece=make('span','piece'+(color(p)==='w'?' white-piece':'')+pieceClass(p),p?glyph[p]:'');cell.append(piece);}
   if(puzzleArrow.length)grid.append(arrowSvg(puzzleArrow,turned));
   updateBoardAxes('puzzleBoard',turned);$('puzzleTurn').textContent=puzzle?(side==='w'?'White':'Black')+' to play':'Your mistakes';
   $('puzzleHint').disabled=$('puzzleSolution').disabled=!puzzle||puzzleDone||puzzleBusy;$('puzzleRetry').disabled=!puzzle;$('puzzleNext').disabled=!puzzle;
@@ -275,12 +275,12 @@ $('puzzleRetry').onclick=()=>{if(!puzzle)return;const missed=puzzleMissed||puzzl
 { // click to move, or drag
   const grid=$('puzzleBoard');let hold=null;const at=e=>{const cell=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('[data-puzzle-square]');return cell?Number(cell.dataset.puzzleSquare):null;};
   const act=i=>{if(!puzzle||puzzleDone||puzzleBusy)return;if(puzzlePick!==null&&color(puzzleState.b[i])!==puzzleState.turn)puzzleTry(puzzlePick,i);else{puzzlePick=color(puzzleState.b[i])===puzzleState.turn&&puzzlePick!==i?i:null;renderPuzzle();}};
-  grid.addEventListener('pointerdown',e=>{const i=at(e);if(e.button||i===null||!puzzle||puzzleDone||puzzleBusy||color(puzzleState.b[i])!==puzzleState.turn)return;hold={i,x:e.clientX,y:e.clientY,ghost:null};});
-  addEventListener('pointermove',e=>{if(!hold)return;if(!hold.ghost&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>6){puzzlePick=hold.i;renderPuzzle();const cell=grid.querySelector('[data-puzzle-square="'+hold.i+'"]'),box=cell.getBoundingClientRect(),piece=cell.firstElementChild;hold.ghost=piece.cloneNode(true);hold.ghost.className='moving-piece dragging-piece'+pieceClass(puzzleState.b[hold.i]);hold.size=box.width;Object.assign(hold.ghost.style,{width:box.width+'px',height:box.height+'px',fontSize:getComputedStyle(cell).fontSize});piece.style.visibility='hidden';document.body.append(hold.ghost);}
+  grid.addEventListener('pointerdown',e=>{if(e.isPrimary===false)return;drop({type:'stale'});const i=at(e);if(e.button||i===null||!puzzle||puzzleDone||puzzleBusy||color(puzzleState.b[i])!==puzzleState.turn)return;hold={i,x:e.clientX,y:e.clientY,ghost:null,pointer:e.pointerId};});
+  addEventListener('pointermove',e=>{if(!hold||e.pointerId!==hold.pointer)return;if(!hold.ghost&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>6){puzzlePick=hold.i;renderPuzzle();const cell=grid.querySelector('[data-puzzle-square="'+hold.i+'"]'),box=cell.getBoundingClientRect(),piece=cell.firstElementChild;hold.ghost=piece.cloneNode(true);hold.ghost.className='moving-piece dragging-piece'+pieceClass(puzzleState.b[hold.i]);hold.size=box.width;Object.assign(hold.ghost.style,{width:box.width+'px',height:box.height+'px',fontSize:getComputedStyle(cell).fontSize});piece.style.visibility='hidden';document.body.append(hold.ghost);}
     if(hold.ghost){hold.ghost.style.left=e.clientX-hold.size/2+'px';hold.ghost.style.top=e.clientY-hold.size/2+'px';}});
   let dragged=false;
-  const drop=e=>{if(!hold)return;const was=hold;hold=null;if(!was.ghost)return;was.ghost.remove();dragged=true;setTimeout(()=>dragged=false,0);const i=e.type==='pointerup'?at(e):null;if(i!==null&&i!==was.i)puzzleTry(was.i,i);else{puzzlePick=null;renderPuzzle();}};
-  addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
+  const drop=e=>{if(!hold||e.pointerId!==undefined&&e.pointerId!==hold.pointer)return;const was=hold;hold=null;if(!was.ghost)return;was.ghost.remove();dragged=true;setTimeout(()=>dragged=false,0);const i=e.type==='pointerup'?at(e):e.type==='touchend'?at(e.changedTouches[0]):null;if(i!==null&&i!==was.i)puzzleTry(was.i,i);else{puzzlePick=null;renderPuzzle();}};
+  addEventListener('pointerup',drop);addEventListener('pointercancel',drop);addEventListener('touchend',e=>{if(!e.touches.length)drop(e);});for(const type of ['touchcancel','blur','pagehide'])addEventListener(type,drop);document.addEventListener('visibilitychange',()=>{if(document.hidden)drop({type:'hidden'});});
   grid.addEventListener('click',e=>{const cell=e.target.closest('[data-puzzle-square]');if(cell&&!dragged)act(Number(cell.dataset.puzzleSquare));});
 }
 
@@ -351,6 +351,12 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ---------- Installed app: install prompt, offline copy, updates ---------- */
+// Some iPhones report a home-screen app as shorter than the screen, by the height of the status bar, leaving a gap below.
+function fitScreen(){
+  const short=screen.height-innerHeight,under=parseFloat(getComputedStyle(document.querySelector('.app')).paddingTop)>0;
+  if(navigator.standalone===true&&under&&innerWidth===screen.width&&short>0&&short<=80)document.documentElement.style.setProperty('--app-height',screen.height+'px');else document.documentElement.style.removeProperty('--app-height');
+}
+for(const type of ['resize','orientationchange','pageshow'])addEventListener(type,fitScreen);fitScreen();
 let installPrompt=null;
 const appleTouch=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
 function showInstall(){
