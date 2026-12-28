@@ -394,6 +394,7 @@ dialog{padding:20px;max-height:calc(100dvh - 2*max(var(--top),var(--bottom)) - 2
   <button id="hintsToggle" class="switch" aria-pressed="false">Hints: Off</button>
   <h3>Other</h3>
   <label class="check"><input id="showSquareNames" type="checkbox"> Show the name of every square on the game board</label>
+  <div class="row"><span id="updateText">Updates</span><button id="updateCheck">Check for updates</button></div>
   <p class="fine keys">Keys: ← → step through moves · H hint · E teach me · T threats · U undo · F flip · 1–6 switch section</p>
   <button id="closeSettings" class="primary wide">Done</button>
 </dialog>
@@ -1709,13 +1710,33 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;sh
 addEventListener('appinstalled',()=>{installPrompt=null;showInstall();});
 $('installApp').onclick=async()=>{const prompt=installPrompt;installPrompt=null;await prompt?.prompt();showInstall();};
 $('installLater').onclick=()=>{save('chess-install-later',true);showInstall();};
-$('updateReady').onclick=()=>location.reload();
-// The local servers always send fresh files, so only the online copy keeps an offline version.
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname.endsWith('.localhost'))){
-  const hadVersion=!!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadVersion)$('updateReady').hidden=false;});
-  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{});})).catch(()=>{});
+// Updates. The page compares its own version with the one online, so it can say so even when a download was cut short.
+const appVersion='892da32c4959',offlineCopy='serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname.endsWith('.localhost')); // Other local addresses always send fresh files.
+let newest=appVersion,updating=false,checked=0,updateNote='';
+function showUpdate(){
+  const old=newest!==appVersion;$('updateReady').hidden=!old;$('updateReady').textContent=updating?'Updating… keep this open.':updateNote||'A new version is ready. Tap to update.';$('updateReady').disabled=$('updateCheck').disabled=updating;
+  $('updateCheck').textContent=updating?'Updating…':old?'Update now':'Check for updates';
 }
+async function checkUpdate(asked=false){
+  if(updating||location.protocol==='file:'||!asked&&Date.now()-checked<20000)return;checked=Date.now();if(asked)$('updateText').textContent='Checking…';
+  try{const reply=await fetch('sw.js',{cache:'no-store'}),found=reply.ok&&(await reply.text()).match(/version='([0-9a-f]{12})'/)?.[1];if(!found)throw new Error('No version found');newest=found;
+    $('updateText').textContent=newest===appVersion?'You have the latest version.':'A newer version is ready.';if(newest!==appVersion&&offlineCopy)navigator.serviceWorker.getRegistration().then(r=>r?.update()).catch(()=>{});
+  }catch{if(asked)$('updateText').textContent='Couldn’t check. Are you online?';}
+  showUpdate();
+}
+// The new version has taken over once this page's own copy has been cleared away.
+const replaced=async()=>!await caches.has('chess-coach-'+appVersion);
+async function updateNow(){
+  if(updating)return;updating=true;updateNote='';showUpdate();
+  try{
+    if(offlineCopy&&navigator.serviceWorker.controller){const kept=await navigator.serviceWorker.getRegistration(),end=Date.now()+90000;
+      while(!await replaced()){if(!kept.installing&&!kept.waiting)await kept.update();if(Date.now()>end)throw new Error('Too slow');await new Promise(r=>setTimeout(r,700));}}
+    location.reload();
+  }catch{updating=false;updateNote='The update didn’t finish. Tap to try again.';$('updateText').textContent='The update didn’t finish. Check your connection and try again.';showUpdate();}
+}
+$('updateReady').onclick=updateNow;$('updateCheck').onclick=()=>newest===appVersion?checkUpdate(true):updateNow();
+if(offlineCopy)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+for(const type of ['focus','pageshow','online'])addEventListener(type,()=>checkUpdate());document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});setInterval(()=>{if(!document.hidden)checkUpdate();},600000);setTimeout(()=>checkUpdate(),2500);
 showInstall();
 
 /* ---------- Tie it to the render chain ---------- */
