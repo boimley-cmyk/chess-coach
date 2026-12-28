@@ -165,4 +165,4 @@ function captionPreview(){
   if(!end)actions.push(['Next move',()=>stepPreview(1),'primary']);if(p.at>1)actions.push(['Back',()=>stepPreview(-1)]);if(end&&p.at>1)actions.push(['Watch again',()=>{p.at=0;p.state=p.frames[0].state;p.last=p.frames[0].last;stepPreview(1);}]);actions.push(['Return to game',endPreview,end?'primary':'']);
   const over=end&&/checkmate\.$/.test(frame.title);talk(frame.mine===false?'thinking':'happy',frame.title||'Here’s the idea.',(frame.text||'')+(end&&!over?' '+(p.swing>0?'You’re '+pointWords(p.swing)+' up from where you started. ':'')+standing(p.score,p.mate):''),{actions,step:p.at?'Move '+p.at+' of '+(p.frames.length-1):''});
 }
-function endPreview(){const back=preview?.back;preview=null;render();back?.();}
+function endPreview(){const back=preview?.back;preview=null;globalThis.pieceVoices?.hush('aside');render();back?.();}

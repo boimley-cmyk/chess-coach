@@ -111,6 +111,10 @@ Board sounds are generated offline as short, damped wooden impacts, with piece-w
 
 Pieces lift slightly, glide with a soft shadow, and settle on their destination. Captured pieces fade away, and the rook follows the king during castling. Dragged pieces have a subtle lifted appearance. Reduced-motion settings disable these movement effects.
 
+## Voices
+
+The pieces have small voices (`voices.js`): a word when they move, a yelp when they are taken, "uh-oh" from a king in check, "ta-da" for a promotion. When a game ends the winning side's surviving pieces cheer, clap and whistle, each from its own square; if you lose, your own side sighs first and the cheer is quieter. Solved puzzles get a short cheer. **Settings → Voices** chooses **Off**, **Big moments** or **Every move**. The voices are calculated rather than recorded, so they work offline. `node voices-browser-test.cjs` renders and measures them; add a folder to save them as `voices.wav`.
+
 ## Drag and drop
 
 Drag a piece with a mouse, touch, or pen onto a highlighted destination. Release outside the board to cancel. Click-to-move still works. Dragging also works on the premove preview board.

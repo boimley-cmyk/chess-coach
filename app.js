@@ -165,7 +165,7 @@ function teachTurn(){
   spokenFor=uci.slice(0,k+1).join(' ');teach(state,lines,{prefix});
 }
 // Leaving half-way through an idea: the coach goes back to the real position.
-function dropPreview(){preview=null;taughtFor='';talk('happy','Your move.','');}
+function dropPreview(){preview=null;pieceVoices.hush('aside');taughtFor='';talk('happy','Your move.','');}
 function setTeach(on){teachOn=on;save('chess-teach',on);taughtFor='';if(preview)dropPreview();if(!on){arrows=[];if(moves.length)talk('happy','Your move.','Tap the lightbulb whenever you want one move explained.');else greet();}else if(!moves.length&&!aiMode&&!localTable)talk('happy','Teach me is on.','Start a game. On each of your turns I’ll show the best move and explain why it works.');else if(myTurn())talk('thinking','Let me look at this position…','I’ll show you the best move and explain why it works.');applyLook();render();teachTurn();if(on&&!aiMode)waitForEngine();}
 globalThis.teachHint=(position,lines)=>{if(hintPosition()===position&&currentView==='play')teach(position,lines,{lastMove:reviewIndex===null?last:snapshots[reviewIndex].last});};
 function showArrows(list){arrows=list;arrowKey=hintKey();}
@@ -275,12 +275,13 @@ let recorded=false,wasOver=false;
 function stats(){return {games:[],reviews:[],solved:[],streak:0,best:0,...load('chess-stats',{})};}
 function watchResult(){
   if(!moves.length)recorded=false;
-  const end=coach||reviewIndex!==null?null:result();if(!end){if(reviewIndex===null)wasOver=false;return;}if(wasOver||busy)return;wasOver=true;
+  const end=coach||reviewIndex!==null?null:result();if(!end){if(reviewIndex===null){wasOver=false;pieceVoices.hush('game');}return;}if(wasOver||busy)return;wasOver=true;
   const mine=net?net.color:aiMode?aiHuman:null,winner=/^White wins/.test(end)?'w':/^Black wins/.test(end)?'b':null;
   if(aiMode&&!recorded){recorded=true;const all=stats();all.games.push({level:$('aiDifficulty').value,result:winner?(winner===mine?'win':'loss'):'draw',at:Date.now()});save('chess-stats',all);}
   if(!moves.length&&!state.resigned)return;
   const won=mine&&winner===mine;
   talk(!mine||won||!winner?'happy':'thinking',won?'You won!':!winner?'A draw.':mine?'Tough one.':(winner==='w'?'White':'Black')+' wins.',won?'Well played. Review it to see which moves made the difference.':'Review the game and I’ll show you the moments that decided it.');
+  pieceVoices.onEnd(state.b,winner,mine);
   if(state.resigned&&life.alive())life.finale($('board'));
   if((won||!mine&&winner)&&moves.length)confetti();
 }
@@ -293,7 +294,7 @@ const mistakes=()=>load('chess-mistakes',[]),puzzleDeck=theme=>theme==='mine'?mi
 installBoardAxes('puzzleBoard');
 function puzzleSay(title,text){$('puzzleTitle').textContent=title;$('puzzleText').textContent=text;}
 function puzzleGoal(){return puzzle.theme==='mine'?'You played '+puzzle.played+' here. Find the stronger move.':{mate1:'Checkmate in one move.',mate2:'Force checkmate in two moves.',mate3:'Force checkmate in three moves.',fork:'Attack two things at once.',loose:'Something is undefended. Win it.',combo:'Find the move that wins material.'}[puzzle.theme];}
-function startPuzzle(p){life.clear($('puzzleBoard'));puzzleRun++;puzzle=p;puzzleState=fromFen(p.fen);puzzleStep=0;puzzleDone=false;puzzleMissed=false;puzzlePick=null;puzzleLast=null;puzzleHints=0;puzzleBusy=false;puzzleArrow=[];puzzleSay('Your move',puzzleGoal());renderPuzzle();}
+function startPuzzle(p){life.clear($('puzzleBoard'));pieceVoices.hush('aside');puzzleRun++;puzzle=p;puzzleState=fromFen(p.fen);puzzleStep=0;puzzleDone=false;puzzleMissed=false;puzzlePick=null;puzzleLast=null;puzzleHints=0;puzzleBusy=false;puzzleArrow=[];puzzleSay('Your move',puzzleGoal());renderPuzzle();}
 function nextPuzzle(){
   const deck=puzzleDeck(puzzleTheme),solved=new Set(stats().solved);
   if(!deck.length){puzzleRun++;puzzle=null;puzzleState=initial();puzzleSay('No mistakes saved yet','Review one of your games. Your mistakes and blunders become puzzles here.');renderPuzzle();return;}
@@ -323,7 +324,7 @@ async function puzzleTry(from,to,dropped=false){
   if(!right){if(!puzzleMissed){puzzleMissed=true;puzzleResult(false);}puzzleSay('Not that one',sanOf(puzzleState,m,promotion)+' is legal, but there is something stronger. '+(puzzle.theme.startsWith('mate')?'Look at every check first.':'Look at checks, then captures.'));renderPuzzle();return;}
   const run=puzzleRun,before=puzzleState,text=describeMove(before,m,promotion),san=sanOf(before,m,promotion);puzzleState=apply(before,m,promotion);puzzleLast=m;puzzleStep++;puzzleArrow=[];puzzleHints=0;
   const show=()=>life.puzzleMove(m,before,dropped).then(()=>{if(run===puzzleRun)chessSounds?.playMove(before,m,promotion);});
-  if(facts.mate||base!==expected.slice(0,4)||puzzleStep>=puzzle.moves.length){puzzleDone=true;if(!puzzleMissed)puzzleResult(true);puzzleSay(puzzleMissed?'Got there':'Solved!',san+'. '+text);renderPuzzle();await show();if(run===puzzleRun)life.cheer($('puzzleBoard'),before.turn);return;}
+  if(facts.mate||base!==expected.slice(0,4)||puzzleStep>=puzzle.moves.length){puzzleDone=true;if(!puzzleMissed)puzzleResult(true);puzzleSay(puzzleMissed?'Got there':'Solved!',san+'. '+text);renderPuzzle();await show();if(run===puzzleRun){life.cheer($('puzzleBoard'),before.turn);if(!facts.mate)pieceVoices.onSolved(puzzleState.b,before.turn);}return;}
   puzzleBusy=true;puzzleSay('Good. Keep going',san+'. '+text);renderPuzzle();await show();await pause(420);if(run!==puzzleRun)return;
   const reply=reviewUciMove(puzzleState,puzzle.moves[puzzleStep]),was=puzzleState;puzzleState=apply(was,reply,reply.promotion);puzzleLast=reply;puzzleStep++;renderPuzzle();await life.puzzleMove(reply,was);if(run!==puzzleRun)return;puzzleBusy=false;chessSounds?.playMove(was,reply);renderPuzzle();
 }
@@ -378,7 +379,8 @@ function renderProgress(){
 const boardThemes={walnut:'Walnut',marble:'Marble',glass:'Glass',steel:'Steel',mat:'Club mat',neon:'Neon',lagoon:['#f4ead3','#3f8f94','Lagoon'],berry:['#fce8e4','#c2587c','Berry'],slate:['#e2e8ef','#6c85a2','Slate'],meadow:['#f1f0d2','#6f9a4e','Meadow']};
 const soundPacks={match:'Match board',wood:'Wood',marble:'Marble',glass:'Glass',steel:'Steel',mat:'Soft mat','8bit':'8-bit',laser:'Laser',bubble:'Bubble'};
 const lifeAbout={calm:'Pieces slide quietly.',lively:'Pieces hop, look around, react and knock each other off the board.',arcade:'Lively, plus points, sparks and shouts on any board.'};
-function applyLook(){const theme=load('chess-board','lagoon'),pieces=load('chess-pieces','carved');document.body.dataset.board=theme;document.body.dataset.pieces=pieces;pickRadio($('boardThemes'),b=>b.dataset.theme===theme);pickRadio($('pieceStyle'),b=>b.dataset.pieces===pieces);pickRadio($('soundPacks'),b=>b.dataset.pack===chessSounds.choice);pickRadio($('lifeLevel'),b=>b.dataset.life===life.level);$('lifeAbout').textContent=life.still&&life.level!=='calm'?'Your device’s Reduce Motion setting is on, so animation stays off here.':lifeAbout[life.level];$('liveToggle').setAttribute('aria-pressed',String(liveOn));for(const id of ['teachToggle','teachSetting','teachSetup'])$(id).setAttribute('aria-pressed',String(teachOn));$('evalToggle').setAttribute('aria-pressed',String(evalOn));}
+const voiceAbout={off:'The pieces keep quiet. The board still makes its sounds.',big:'They gasp at checks, sing out a promotion, and cheer or groan when a game ends.',all:'They speak up on every move and capture too.'};
+function applyLook(){const theme=load('chess-board','lagoon'),pieces=load('chess-pieces','carved');document.body.dataset.board=theme;document.body.dataset.pieces=pieces;pickRadio($('boardThemes'),b=>b.dataset.theme===theme);pickRadio($('pieceStyle'),b=>b.dataset.pieces===pieces);pickRadio($('soundPacks'),b=>b.dataset.pack===chessSounds.choice);pickRadio($('lifeLevel'),b=>b.dataset.life===life.level);pickRadio($('voiceLevel'),b=>b.dataset.voice===pieceVoices.level);$('voiceAbout').textContent=voiceAbout[pieceVoices.level];$('lifeAbout').textContent=life.still&&life.level!=='calm'?'Your device’s Reduce Motion setting is on, so animation stays off here.':lifeAbout[life.level];$('liveToggle').setAttribute('aria-pressed',String(liveOn));for(const id of ['teachToggle','teachSetting','teachSetup'])$(id).setAttribute('aria-pressed',String(teachOn));$('evalToggle').setAttribute('aria-pressed',String(evalOn));}
 for(const [id,look] of Object.entries(boardThemes)){
   const flat=Array.isArray(look),b=make('button'),swatch=make('i');b.dataset.theme=id;b.setAttribute('role','radio');
   if(flat){swatch.style.setProperty('--l',look[0]);swatch.style.setProperty('--d',look[1]);}else swatch.style.backgroundImage='url(boards/'+id+'.webp)',swatch.className='material';
@@ -398,6 +400,7 @@ globalThis.arcadeEffect=(f,pack)=>{
   if(f.mate||f.check||f.value>=5)grid.animate([0,-5,5,-3,3,0].map(x=>({transform:`translateX(${x}px)`})),{duration:260});
 };
 for(const b of $('lifeLevel').children)b.onclick=()=>{life.choose(b.dataset.life);applyLook();render();if(puzzleState)renderPuzzle();};
+for(const b of $('voiceLevel').children)b.onclick=()=>{pieceVoices.choose(b.dataset.voice);applyLook();};
 for(const b of $('pieceStyle').children)b.onclick=()=>{save('chess-pieces',b.dataset.pieces);applyLook();};
 for(const id of ['teachToggle','teachSetting','teachSetup'])$(id).onclick=()=>setTeach(!teachOn);
 $('liveToggle').onclick=()=>{liveOn=!liveOn;save('chess-live-coach',liveOn);applyLook();spokenFor='';if(!liveOn||!moves.length)greet();render();};

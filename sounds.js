@@ -64,10 +64,12 @@
   const entry=audio.createGain(),reverb=audio.createConvolver();entry.gain.value=.3;reverb.normalize=true;reverb.buffer=echo;entry.connect(reverb);reverb.connect(audio.destination);
   rooms.set(audio,entry);return entry;
  }
- function play(audio,buffer,start,pan){
+ function play(audio,buffer,start,pan,{loud=1,speed=1,to=null}={}){
   const source=audio.createBufferSource(),side=audio.createStereoPanner?audio.createStereoPanner():audio.createGain();
-  source.buffer=buffer;if(side.pan)side.pan.value=pan;source.connect(side);side.connect(audio.destination);side.connect(room(audio));source.start(start);
-  source.onended=()=>{source.disconnect();side.disconnect();};
+  source.buffer=buffer;if(side.pan)side.pan.value=pan;let last=source;source.playbackRate.value=speed;
+  if(loud!==1){const volume=audio.createGain();volume.gain.value=loud;source.connect(volume);last=volume;}
+  last.connect(side);side.connect(to||audio.destination);if(!to)side.connect(room(audio));source.start(start);
+  source.onended=()=>{source.disconnect();last.disconnect();side.disconnect();};
  }
  const across=square=>(typeof flipped!=='undefined'&&flipped?7-square%8:square%8);
  const pan=square=>(across(square)-3.5)/3.5*.28;
@@ -137,7 +139,7 @@
   let after=apply(before,move,promotion||move.promotion||'q'),live=after.b.join()===now;
   if(rises&&!live)for(const p of 'rbn'){const other=apply(before,move,p);if(other.b.join()===now){after=other;live=true;break;}}
   const check=inCheck(after,after.turn),mate=check&&!allLegal(after).length;
-  return {type,taken,value:values[taken]||0,castle:!!move.castle,from:move.from,to:move.to,promoted:rises?after.b[move.to].toLowerCase():'',check,mate,draw:!mate&&live&&!!result(),king:after.b.indexOf(after.turn==='w'?'K':'k')};
+  return {side:before.turn,board:after.b,live,type,taken,value:values[taken]||0,castle:!!move.castle,from:move.from,to:move.to,promoted:rises?after.b[move.to].toLowerCase():'',check,mate,draw:!mate&&live&&!!result(),king:after.b.indexOf(after.turn==='w'?'K':'k')};
  }
  // Everything one move should sound like.
  function schedule(audio,start,f,name=pack()){
@@ -159,12 +161,14 @@
  }
  function playMove(before,move,promotion){try{
   const f=facts(before,move,promotion);globalThis.arcadeEffect?.(f,arcade[pack()]?pack():'');
-  if(enabled&&context?.state==='running')schedule(context,context.currentTime+.005,f);
+  if(enabled&&context?.state==='running'){schedule(context,context.currentTime+.005,f);globalThis.pieceVoices?.onMove(f);}
  }catch(error){console.warn('Sound skipped',error);}}
  // A short sample for the settings page: a quiet move, then a capture.
- function preview(){if(!enabled)return;unlock();if(!context)return;const now=()=>{try{const t=context.currentTime+.01,f={type:'n',taken:'',value:0,from:62,to:45,promoted:''};schedule(context,t,f);schedule(context,t+.45,{...f,type:'q',taken:'r',value:5,to:27});}catch{}};context.state==='running'?now():context.resume().then(now,()=>{});}
+ function preview(){ready(()=>{const t=context.currentTime+.01,f={type:'n',taken:'',value:0,from:62,to:45,promoted:''};schedule(context,t,f);schedule(context,t+.45,{...f,type:'q',taken:'r',value:5,to:27});});}
+ // Runs something that makes sound as soon as the browser allows it.
+ function ready(run){if(!enabled)return;unlock();if(!context)return;const now=()=>{try{run(context);}catch{}};context.state==='running'?now():context.resume().then(now,()=>{});}
  function choose(name){if(!known(name))return;choice=name;try{localStorage.setItem('chess-sound-pack',JSON.stringify(name));}catch{}preview();}
- globalThis.chessSounds={playMove,schedule,facts,preview,choose,pack,get choice(){return choice;}};
+ globalThis.chessSounds={playMove,schedule,facts,preview,choose,pack,play,pan,room,ready,live:()=>enabled&&context?.state==='running'?context:null,get choice(){return choice;}};
  const originalCommit=commit;commit=async function(move,promotion='q'){const before=state;await originalCommit(move,promotion);playMove(before,move,promotion);};
- button.onclick=()=>{enabled=!enabled;try{localStorage.setItem('chess-sound',enabled?'on':'off');}catch{}unlock();label();};label();
+ button.onclick=()=>{enabled=!enabled;try{localStorage.setItem('chess-sound',enabled?'on':'off');}catch{}if(!enabled)globalThis.pieceVoices?.hush();unlock();label();};label();
 })();
