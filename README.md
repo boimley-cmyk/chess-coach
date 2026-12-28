@@ -111,9 +111,9 @@ Board sounds are generated offline as short, damped wooden impacts, with piece-w
 
 Pieces lift slightly, glide with a soft shadow, and settle on their destination. Captured pieces fade away, and the rook follows the king during castling. Dragged pieces have a subtle lifted appearance. Reduced-motion settings disable these movement effects.
 
-## Voices
+## Piece notes
 
-The pieces have small voices (`voices.js`): a word when they move, a yelp when they are taken, "uh-oh" from a king in check, "ta-da" for a promotion. When a game ends the winning side's surviving pieces cheer, clap and whistle, each from its own square; if you lose, your own side sighs first and the cheer is quieter. Solved puzzles get a short cheer. **Settings → Voices** chooses **Off**, **Big moments** or **Every move**. The voices are calculated rather than recorded, so they work offline. `node voices-browser-test.cjs` renders and measures them; add a folder to save them as `voices.wav`.
+Each kind of piece has its own soft wooden-chime notes (`piece-notes.js`), with short tunes for checks, promotions and the end of a game, and a cheering, clapping crowd (`cheer.js`) for a win or a checkmate puzzle. All notes come from one five-note scale. The arcade sounds keep their own tunes. **Settings → Piece notes** chooses **Off**, **Big moments** or **Every move**. The notes are calculated, so they work offline. `node notes-browser-test.cjs` renders and measures them; add a folder to save them as `notes.wav`.
 
 ## Drag and drop
 

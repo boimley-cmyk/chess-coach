@@ -5,7 +5,7 @@ const fs=require('node:fs'),read=f=>fs.readFileSync(__dirname+'/'+f,'utf8'),{pie
 const inline=(id,file)=>`<script data-module="${id}">\n${read(file).trim()}\n</script>`;
 const scripts=['<script>\n'+read('core.js').trim()+'\n</script>','<script src="sounds.js"></script><script src="network.js"></script><script src="ai.js"></script>',
   inline('opening-coach','openings.js'),inline('game-hints','hints.js'),inline('game-review','game-review.js'),inline('coordinates','coordinates.js'),inline('endgame','endgame.js'),inline('review-experience','review-experience.js'),
-  inline('insight','insight.js'),inline('teach','teach.js'),inline('puzzles','puzzles.js'),inline('life','life.js'),inline('voices','voices.js'),inline('app','app.js')];
+  inline('insight','insight.js'),inline('teach','teach.js'),inline('puzzles','puzzles.js'),inline('life','life.js'),inline('cheer','cheer.js'),inline('piece-notes','piece-notes.js'),inline('app','app.js')];
 const page=read('page.html').replace('/*STYLES*/',()=>pieceCss()+read('styles.css').trim()).replace('<!--SCRIPTS-->',()=>scripts.join('\n'));
 // The version is a fingerprint of every file the game uses. The page and its offline copy both carry it, so the page can tell when it is old.
 const crypto=require('node:crypto'),source=read('sw-source.js'),hash=crypto.createHash('sha256').update(source),files=eval(source.match(/const files=(\[[^\]]*\])/)[1]);

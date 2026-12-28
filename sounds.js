@@ -161,7 +161,7 @@
  }
  function playMove(before,move,promotion){try{
   const f=facts(before,move,promotion);globalThis.arcadeEffect?.(f,arcade[pack()]?pack():'');
-  if(enabled&&context?.state==='running'){schedule(context,context.currentTime+.005,f);globalThis.pieceVoices?.onMove(f);}
+  if(enabled&&context?.state==='running'){schedule(context,context.currentTime+.005,f);globalThis.pieceNotes?.onMove(f);}
  }catch(error){console.warn('Sound skipped',error);}}
  // A short sample for the settings page: a quiet move, then a capture.
  function preview(){ready(()=>{const t=context.currentTime+.01,f={type:'n',taken:'',value:0,from:62,to:45,promoted:''};schedule(context,t,f);schedule(context,t+.45,{...f,type:'q',taken:'r',value:5,to:27});});}
@@ -170,5 +170,5 @@
  function choose(name){if(!known(name))return;choice=name;try{localStorage.setItem('chess-sound-pack',JSON.stringify(name));}catch{}preview();}
  globalThis.chessSounds={playMove,schedule,facts,preview,choose,pack,play,pan,room,ready,live:()=>enabled&&context?.state==='running'?context:null,get choice(){return choice;}};
  const originalCommit=commit;commit=async function(move,promotion='q'){const before=state;await originalCommit(move,promotion);playMove(before,move,promotion);};
- button.onclick=()=>{enabled=!enabled;try{localStorage.setItem('chess-sound',enabled?'on':'off');}catch{}if(!enabled)globalThis.pieceVoices?.hush();unlock();label();};label();
+ button.onclick=()=>{enabled=!enabled;try{localStorage.setItem('chess-sound',enabled?'on':'off');}catch{}if(!enabled)globalThis.pieceNotes?.hush();unlock();label();};label();
 })();
